@@ -17,7 +17,7 @@ fetching associated GitHub issues and pull requests to populate the change list.
 dotnet buildmark \
   --build-version ${{ inputs.version }} \
   --report docs/build_notes.md \
-  --report-depth 1
+  --depth 1
 ```
 
 The `--include-known-issues` flag adds an open issues section to the report:
@@ -26,7 +26,7 @@ The `--include-known-issues` flag adds an open issues section to the report:
 dotnet buildmark \
   --build-version v1.2.3 \
   --report docs/build_notes.md \
-  --report-depth 1 \
+  --depth 1 \
   --include-known-issues
 ```
 
@@ -90,7 +90,7 @@ BuildMark requires a `GH_TOKEN` to fetch GitHub issue and pull request data:
     dotnet buildmark
     --build-version ${{ inputs.version }}
     --report docs/build_notes.md
-    --report-depth 1
+    --depth 1
 ```
 
 The `GITHUB_TOKEN` secret is provided automatically by GitHub Actions and is sufficient for accessing
