@@ -13,7 +13,7 @@ working within. An unconstrained agent rarely asks:
 
 Without this context, the agent will often produce something that works in isolation but
 fails the project's compliance gates. The result is a CI failure loop: add a requirement
-entry after a ReqStream enforcement failure, fix linting errors after a markdownlint failure,
+entry after a ReqStream enforcement failure, fix linting errors after a LintMark failure,
 adjust code style after a formatter check failure — each cycle costing another pipeline run
 and more agent turns.
 
@@ -44,8 +44,8 @@ to load the layers relevant to its task:
 | **Review coverage**  | `.reviewmark.yaml`                            | Which files need formal review; how they     |
 |                      |                                               | are grouped                                  |
 +----------------------+-----------------------------------------------+----------------------------------------------+
-| **Code quality**     | `.editorconfig`, `.cspell.yaml`,              | How code and documentation must be           |
-|                      | `.markdownlint-cli2.yaml`, `.yamllint.yaml`   | formatted                                    |
+| **Code quality**     | `.editorconfig`, `.textlint.yaml`,            | How code and documentation must be           |
+|                      | `.lintmark.yaml`, `.yamllint.yaml`            | formatted                                    |
 +----------------------+-----------------------------------------------+----------------------------------------------+
 | **Domain standards** | `.github/standards/*.md`                      | Detailed language, testing, requirements,    |
 |                      |                                               | and documentation standards for specific     |
@@ -114,7 +114,7 @@ Delegate to specialized agents for specific scenarios:
 
 - `requirements.yaml` — all project requirements (ALL must be linked to passing tests)
 - `.reviewmark.yaml` — files requiring formal review and named review-set groupings
-- `.cspell.yaml`, `.markdownlint-cli2.yaml`, `.yamllint.yaml` — linting configuration
+- `.textlint.yaml`, `.lintmark.yaml`, `.yamllint.yaml` — linting configuration
 - `.editorconfig` — code formatting rules
 
 ## Requirements Rules
@@ -138,7 +138,8 @@ Delegate to specialized agents for specific scenarios:
 
 dotnet build --configuration Release
 dotnet test --configuration Release
-./lint.ps1
+./fix.ps1 -Changed
+./lint.ps1 -All
 ```
 
 ## Agent Guidance Files

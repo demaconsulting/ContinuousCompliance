@@ -3,7 +3,7 @@
   "isRoot": true,
   "tools": {
     "demaconsulting.reqstream": {
-      "version": "1.4.1",
+      "version": "2.0.0-beta.3",
       "commands": [
         "reqstream"
       ]

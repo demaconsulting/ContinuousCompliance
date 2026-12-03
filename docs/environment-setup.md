@@ -10,43 +10,42 @@ The following tools must be installed before setting up a Continuous Compliance 
 
 | Tool | Purpose | Install |
 | :--- | :------ | :------ |
-| [.NET SDK](https://dotnet.microsoft.com/download) (8 or later) | Runs all DEMA Consulting .NET tools | dotnet.microsoft.com |
-| [Node.js](https://nodejs.org/) (18 or later) | Runs markdownlint-cli2, cspell, and mermaid-filter | nodejs.org |
-| [Python](https://www.python.org/) (3.11 or later) | Runs yamllint via a virtual environment | python.org |
+| [.NET SDK](https://dotnet.microsoft.com/download) (10 or later) | Runs all DEMA Consulting .NET tools, including the linters and the Mermaid filter | dotnet.microsoft.com |
+| [PowerShell](https://github.com/PowerShell/PowerShell) (7 or later) | Runs the `lint.ps1` and `fix.ps1` scripts | github.com/PowerShell |
 | [Git](https://git-scm.com/) | Source control and build-notes history access | git-scm.com |
 
 Check that each tool is available in your shell after installation:
 
 ```bash
 dotnet --version
-node --version
-python --version
+pwsh --version
 git --version
 ```
 
 ## Linting Setup
 
-Linting dependencies are installed via the lint scripts bundled in every Continuous Compliance
-project. Copy the lint script and its configuration files from `templates/lint/` (or from a
-reference project) into your repository root, then run it:
+The linters (TextLint, LintMark, and YamlLint) are .NET local tools, run by the lint scripts bundled in
+every Continuous Compliance project. Copy the lint scripts, `scripts/ProjectScripts.psm1`,
+`.config/dotnet-tools.json`, `.gitattributes`, and the configuration files from `templates/lint/` (or from a reference
+project) into your repository root, then run the lint script:
 
 ```powershell
-./lint.ps1
+./lint.ps1 -All
 ```
 
 The script will:
 
-1. Create a Python virtual environment (`.venv/`) and install `yamllint` from `pip-requirements.txt`
-2. Install npm packages (`cspell`, `markdownlint-cli2`) via `npm install`
-3. Run all three linters against the repository
+1. Restore the pinned .NET tools with `dotnet tool restore`
+2. Run YamlLint, TextLint, and LintMark against the repository, followed by the compliance-tool checks
 
-On subsequent runs the virtual environment and `node_modules/` directory are reused, so only the
-linting step itself is repeated.
+The scripts require a scope: run `./lint.ps1 -Help` to list the switches, and use `./lint.ps1 -Changed`
+while iterating so that only the checks whose inputs changed are run.
 
 ## .NET Tool Setup
 
 The DEMA Consulting tools (VersionMark, SonarMark, SarifMark, ReqStream, ReviewMark, BuildMark,
-Pandoc, Weasyprint) are distributed as .NET local tools and declared in `.config/dotnet-tools.json`.
+TextLint, LintMark, YamlLint, CanvasNet, Pandoc, Weasyprint) are distributed as .NET local tools and
+declared in `.config/dotnet-tools.json`.
 Install them with:
 
 ```bash
@@ -64,19 +63,28 @@ After installing all dependencies, run tool self-validation to confirm everythin
 dotnet versionmark --validate --results test-results/versionmark-check.trx
 dotnet reqstream --validate --results test-results/reqstream-check.trx
 dotnet reviewmark --validate --results test-results/reviewmark-check.trx
+dotnet textlint --validate --results test-results/textlint-check.trx
+dotnet lintmark --validate --results test-results/lintmark-check.trx
+dotnet yamllint --validate --results test-results/yamllint-check.trx
 ```
 
 Each command prints a summary and exits with code 0 if all built-in tests pass.
 
-## Mermaid Filter
+## Mermaid Diagrams
 
-The PDF generation pipeline uses [mermaid-filter](https://github.com/raghur/mermaid-filter) to
-render Mermaid diagram blocks embedded in Markdown. It is installed as an npm devDependency alongside
-the linting tools and requires a Chromium-compatible browser. On most systems this is satisfied by
-installing Google Chrome or Chromium.
+The PDF generation pipeline renders Mermaid diagram blocks embedded in Markdown with the
+[CanvasNet](https://github.com/demaconsulting/CanvasNet) Pandoc filter. CanvasNet is a .NET local tool
+declared in `.config/dotnet-tools.json` alongside the other tools (see [PDF Document
+Generation](pdf-generation.md) for the entry to add); Pandoc runs it through the Lua shim
+`docs/filters/canvasnet.lua`. Write the shim once after adding the tool, and again after each update of
+the tool:
 
-On Linux CI environments without a display, a system installation of Google Chrome or Chromium is
-required for Puppeteer to run in headless mode.
+```bash
+dotnet canvasnet pandoc-filter --write-shim docs/filters/canvasnet.lua
+```
+
+CanvasNet draws the diagrams itself, so no browser, Node.js, or Puppeteer installation is needed, on
+developer machines or on headless CI runners.
 
 ## Troubleshooting
 

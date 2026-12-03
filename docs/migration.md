@@ -20,11 +20,12 @@ add compliance automation progressively without disrupting day-to-day developmen
 Linting is the lowest-risk starting point. It has no dependency on other pipeline stages and can be
 introduced with a single CI/CD job.
 
-- [ ] Copy `lint.ps1`, `package.json`, `pip-requirements.txt`, and the lint
-  configuration files from
+- [ ] Copy `lint.ps1`, `fix.ps1`, `scripts/ProjectScripts.psm1`, `.config/dotnet-tools.json`, `.gitattributes`
+  (LF line endings, which YamlLint expects), and the lint configuration files from
   [`templates/lint/`](https://github.com/demaconsulting/ContinuousCompliance/tree/main/templates/lint)
   into your repository root
-- [ ] Run `./lint.ps1` locally and resolve all linting errors in existing files
+- [ ] Run `./fix.ps1 -All` to apply the automatic formatting fixes, then run `./lint.ps1 -All` locally and
+  resolve all remaining linting errors in existing files
 - [ ] Add a lint job to your CI/CD pipeline
 - [ ] Verify the lint job passes on every open branch
 
@@ -97,9 +98,11 @@ PDF generation collects all the documents produced by previous stages and render
 archivable PDF/A-3u files. It depends on all upstream stages being in place.
 
 - [ ] Install Pandoc and Weasyprint: add them to `.config/dotnet-tools.json`
-- [ ] Install npm dependencies: add `mermaid-filter` as a devDependency in `package.json` and run
-  `npm install`
-- [ ] Create `definition.yaml` files for each document type
+- [ ] Install CanvasNet for Mermaid diagrams: add `demaconsulting.canvasnet.tool` to `.config/dotnet-tools.json`
+  (see [PDF Document Generation](pdf-generation.md) for the entry) and write the Pandoc filter shim with
+  `dotnet canvasnet pandoc-filter --write-shim docs/filters/canvasnet.lua`
+- [ ] Create `definition.yaml` files for each document type, listing `docs/filters/canvasnet.lua` under
+  `filters`
 - [ ] Create a shared HTML template and CSS stylesheet
 - [ ] Add Pandoc and Weasyprint steps to your CI/CD release job
 - [ ] Confirm PDFs are generated and attached to GitHub Releases
@@ -130,7 +133,7 @@ Most projects accumulate documentation that pre-dates Continuous Compliance. The
 
 1. **Audit** — identify which existing documents should become managed (linted, reviewed, and
    published as PDFs) and which are informal notes that do not need to enter the compliance pipeline
-2. **Lint first** — run markdownlint-cli2 and cspell against existing documentation and fix all
+2. **Lint first** — run LintMark and TextLint against existing documentation and fix all
    errors before adding the documents to the pipeline
 3. **One document at a time** — add each managed document to the PDF generation pipeline
    independently, verify the output, then move to the next

@@ -42,7 +42,7 @@ dotnet sonarmark \
   --branch main \
   --token "$SONAR_TOKEN" \
   --report docs/quality/sonar-quality.md \
-  --report-depth 1
+  --depth 1
 ```
 
 ### Enforcement
@@ -100,7 +100,7 @@ dotnet sarifmark \
   --sarif artifacts/csharp.sarif \
   --report docs/quality/codeql-quality.md \
   --heading "My Project CodeQL Analysis" \
-  --report-depth 1
+  --depth 1
 ```
 
 ### Enforcement

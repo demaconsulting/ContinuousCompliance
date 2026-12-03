@@ -11,150 +11,174 @@ progressing further.
 
 | Tool | Scope | Purpose |
 | :--- | :---- | :------ |
-| [markdownlint-cli2](https://github.com/DavidAnson/markdownlint-cli2) | `**/*.md` | Markdown style and formatting rules |
-| [cspell](https://github.com/streetsidesoftware/cspell) | `**/*.{md,cs}` | Spell-checking across documentation and source files |
-| [yamllint](https://github.com/adrienverge/yamllint) | `**/*.yaml`, `**/*.yml` | YAML structure, indentation, and formatting |
+| [LintMark](https://github.com/demaconsulting/LintMark) | `**/*.md` | Markdown style and formatting rules |
+| [TextLint](https://github.com/demaconsulting/TextLint) | `files` in `.textlint.yaml` | Spell-checking across text and source files |
+| [YamlLint](https://github.com/demaconsulting/YamlLint) | `**/*.yaml`, `**/*.yml` | YAML structure, indentation, and formatting |
+
+All three are .NET tools, so linting needs only the .NET SDK: no Node.js or Python installation is required.
 
 ## Configuration
 
 Template configuration files are provided in [`templates/lint/`](https://github.com/demaconsulting/ContinuousCompliance/tree/main/templates/lint) and should be
 copied to the repository root when setting up linting for a new project.
 
-### markdownlint-cli2
+### LintMark
 
-Markdown linting is configured via [`.markdownlint-cli2.yaml`](https://github.com/demaconsulting/ContinuousCompliance/blob/main/templates/lint/.markdownlint-cli2.yaml)
-at the repository root. Key configuration highlights:
+Markdown linting is configured via [`.lintmark.yaml`](https://github.com/demaconsulting/ContinuousCompliance/blob/main/templates/lint/.lintmark.yaml)
+at the repository root. Every setting has a default, so the file lists only what it changes. Key configuration
+highlights:
 
-- All default markdownlint rules are enabled
-- ATX-style headers (`# Header`) are required instead of Setext-style
-- Line length is capped at 120 characters to allow URLs and technical content
-- Multiple top-level headers, inline HTML, and documents without a top-level header are permitted
+- LintMark's default rules apply, including ATX-style headers (`# Header`) and a 120-character line length
+- Documents without a top-level header are permitted, so Markdown fragments assembled by Pandoc lint cleanly
+- Vendored, generated, and agent-log folders are excluded through the `ignore` list
 
-See the [markdownlint rules reference](https://github.com/DavidAnson/markdownlint/blob/main/doc/Rules.md)
-for the full list of available rules.
+Run `dotnet lintmark help configuration` for every setting and `dotnet lintmark help rules` for the full list
+of rules.
 
-### cspell
+### TextLint
 
-Spell-checking is configured via [`.cspell.yaml`](https://github.com/demaconsulting/ContinuousCompliance/blob/main/templates/lint/.cspell.yaml) at the repository
+Spell-checking is configured via [`.textlint.yaml`](https://github.com/demaconsulting/ContinuousCompliance/blob/main/templates/lint/.textlint.yaml) at the repository
 root. Key configuration highlights:
 
+- Selects the files to check with the `files` setting, including hidden paths such as `.github/`
 - Includes a project word list of genuine technical terms (tool names, identifiers) to prevent false positives
-- Excludes build artifacts and dependency directories (`node_modules`, `.git`, `bin`, `obj`, `.venv`)
+- Excludes build artifacts and dependency directories (`.git`, `bin`, `obj`, `generated`, `.agent-logs`)
+
+Run `dotnet textlint help configuration` for every setting.
 
 #### Word list policy
 
-**Never** add a word to the `.cspell.yaml` word list in order to silence a spell-checking failure.
+**Never** add a word to the `.textlint.yaml` word list in order to silence a spell-checking failure.
 Doing so defeats the purpose of spell-checking and reduces the quality of the repository.
 
-- If cspell flags a word that is **misspelled**, fix the spelling in the source file.
-- If cspell flags a word that is a **genuine technical term** (tool name, project identifier, etc.) and is
+- If TextLint flags a word that is **misspelled**, fix the spelling in the source file.
+- If TextLint flags a word that is a **genuine technical term** (tool name, project identifier, etc.) and is
   spelled correctly, raise a **proposal** (e.g. open an issue or pull request) explaining why the word
   should be added. The proposal must be reviewed and approved before the word is added to the list.
 
-### yamllint
+### YamlLint
 
 YAML linting is configured via [`.yamllint.yaml`](https://github.com/demaconsulting/ContinuousCompliance/blob/main/templates/lint/.yamllint.yaml) at the repository
-root. Key configuration highlights:
+root. YamlLint reads the same configuration format as Python's yamllint. Key configuration highlights:
 
 - Extends the yamllint default rule set
 - Allows `on:` and `off:` as non-boolean values (required for GitHub Actions workflow keys)
 - Line length is capped at 120 characters
 - Enforces 2-space indentation and requires at least 2 spaces before inline comments
 
-### package.json
+YamlLint expects LF line endings. The template
+[`.gitattributes`](https://github.com/demaconsulting/ContinuousCompliance/blob/main/templates/lint/.gitattributes)
+checks text files out with LF on every platform. Run `dotnet yamllint help rules` for the full list of rules.
 
-The npm dependencies (`cspell` and `markdownlint-cli2`) are declared in
-[`package.json`](https://github.com/demaconsulting/ContinuousCompliance/blob/main/templates/lint/package.json).
-If the consuming project already has a `package.json`, merge the linting tools into its existing
-`devDependencies` rather than replacing the file. The versions below reflect the current template;
-always use the versions from the template file when adopting the toolchain:
+### .config/dotnet-tools.json
+
+The linters are pinned as .NET local tools in
+[`.config/dotnet-tools.json`](https://github.com/demaconsulting/ContinuousCompliance/blob/main/templates/lint/.config/dotnet-tools.json),
+together with the compliance tools that `lint.ps1` also runs (ReqStream, VersionMark, ReviewMark, and
+SysML2Tools). If the consuming project already has a tool manifest, merge these tools into it rather than
+replacing the file. The versions below reflect the current template; always use the versions from the
+template file when adopting the toolchain:
 
 ```json
-"devDependencies": {
-  "cspell": "9.7.0",
-  "markdownlint-cli2": "0.21.0"
+"demaconsulting.textlint.tool": {
+  "version": "0.1.0-beta.6",
+  "commands": [
+    "textlint"
+  ],
+  "rollForward": false
+},
+"demaconsulting.lintmark": {
+  "version": "0.1.0-beta.4",
+  "commands": [
+    "lintmark"
+  ],
+  "rollForward": false
+},
+"demaconsulting.yamllint.tool": {
+  "version": "0.1.0-beta.3",
+  "commands": [
+    "yamllint"
+  ],
+  "rollForward": false
 }
 ```
 
-### pip-requirements.txt
-
-The pip dependencies (`yamllint` and `yamlfix`) are declared in
-[`pip-requirements.txt`](https://github.com/demaconsulting/ContinuousCompliance/blob/main/templates/lint/pip-requirements.txt).
-This file follows the standard pip requirements file format and is installed into a Python virtual
-environment by the lint scripts, which expect to install from `pip-requirements.txt` by default.
-When you copy `lint.ps1` and `fix.ps1` from `templates/lint/` into a repository, you must also copy
-`pip-requirements.txt` alongside them so the scripts' `pip install -r pip-requirements.txt` step can succeed.
-
-If your project already uses `pip-requirements.txt`, add `yamllint` and `yamlfix` pinned to the versions specified
-in the template file:
-
-```text
-yamllint==1.38.0
-yamlfix==1.19.1
-```
-
-If your project keeps its Python dependencies in a differently named file (for example, `requirements.txt`),
-either:
-
-- Add `yamllint` and `yamlfix` to that existing requirements file and update `lint.ps1` and `fix.ps1` to install from it
-  instead of `pip-requirements.txt`, or
-- Keep a separate `pip-requirements.txt` alongside your existing file, containing at least `yamllint` and any
-  other lint-only Python tools you want the scripts to install.
-
-The file is named `pip-requirements.txt` rather than the conventional `requirements.txt` because
-Continuous Compliance repositories have Business and Software requirements documents, and a root-level
-`requirements.txt` would be ambiguous. The `pip-` prefix makes the purpose of the file clear.
+Install the pinned tools with `dotnet tool restore`. The lint scripts run it before linting.
 
 ## Running Linting
 
 The lint scripts provided in [`templates/lint/`](https://github.com/demaconsulting/ContinuousCompliance/tree/main/templates/lint) are the single source of truth
 for linting — they are used both locally by developers and by the CI/CD pipeline, ensuring rules are
-defined in only one place. To use them in your own repository, copy `fix.ps1`, `lint.ps1`, and the
-corresponding lint configuration files from `templates/lint/` into the root of your repository.
+defined in only one place. To use them in your own repository, copy `fix.ps1`, `lint.ps1`,
+`scripts/ProjectScripts.psm1`, `.config/dotnet-tools.json`, `.gitattributes`, and the corresponding lint
+configuration files from `templates/lint/` into the root of your repository.
+
+`lint.ps1` and `fix.ps1` follow the same script contract as `build.ps1` in the
+[template projects](https://github.com/demaconsulting/TemplateDotNetTool):
+
+- **A scope is required.** Run with no arguments, a script prints its usage and exits 1; `-Help` prints the
+  usage and exits 0.
+- **`-All`** runs the full job. `lint.ps1 -All` is the CI/CD merge gate.
+- **`-Changed [-Base <ref>]`** limits the run to what the files changed since `origin/main` (plus uncommitted
+  files) affect.
+- **`-Check <names>`** runs only the named checks or fixers.
+- **`-DryRun`** prints what would run without running anything.
+
+The shared scoping logic lives in `scripts/ProjectScripts.psm1`. Copy it unchanged and never edit it;
+repository-specific checks and fixers go in the `[PROJECT-SPECIFIC]` blocks of the scripts.
 
 ### fix.ps1 — Auto-fix
 
-`fix.ps1` applies all available auto-fixers and always exits 0. Run it after making changes to
+`fix.ps1` applies the available auto-fixers and always exits 0 when it runs. Run it after making changes to
 automatically handle formatting so that agents and developers do not need to respond to lint output.
 
 It handles:
 
-- **YAML formatting** via `yamlfix` and YAML line-ending normalisation
-- **Markdown formatting** via `markdownlint-cli2 --fix`
+- **YAML formatting** via `dotnet yamllint --fix`
+- **Markdown formatting** via `dotnet lintmark --fix`
 - **C# formatting** via `dotnet format` (when a `.sln` or `.slnx` file is present)
 
 Running locally:
 
 ```powershell
-./fix.ps1
+./fix.ps1 -Changed   # while iterating: only the changed files
+./fix.ps1 -All       # before opening a pull request
 ```
 
 ### lint.ps1 — Lint checks
 
-`lint.ps1` runs all lint checks and reports failures. It exits 1 if any check fails. Use it as the
+`lint.ps1` runs the lint checks and reports failures. It exits 1 if any check fails. Use it as the
 CI/CD merge gate and during pre-PR cleanup.
 
 It checks:
 
-- **YAML** via `yamllint`
-- **Spelling** via `cspell`
-- **Markdown** via `markdownlint-cli2`
-- **Compliance tools** via `reqstream`, `versionmark`, and `reviewmark`
+- **YAML** via `dotnet yamllint`
+- **Spelling** via `dotnet textlint`
+- **Markdown** via `dotnet lintmark`
+- **Compliance tools** via `reqstream`, `versionmark`, `reviewmark`, and `sysml2tools`
 - **C# formatting** via `dotnet format --verify-no-changes`
 
 In CI/CD:
 
 ```yaml
+- name: Setup dotnet
+  uses: actions/setup-dotnet@v6
+  with:
+    dotnet-version: 10.x
+
+- name: Restore Tools
+  run: dotnet tool restore
+
 - name: Run linters
   shell: pwsh
-  run: ./lint.ps1
+  run: ./lint.ps1 -All
 ```
 
 Running locally:
 
 ```powershell
-./lint.ps1
+./lint.ps1 -Changed   # while iterating: only the checks whose inputs changed
+./lint.ps1 -All       # before opening a pull request
 ```
 
-Both scripts install all required dependencies (npm packages and Python tools via a venv) before
-running their respective operations.
+Run `./lint.ps1 -Help` or `./fix.ps1 -Help` for the full list of switches and check names.
