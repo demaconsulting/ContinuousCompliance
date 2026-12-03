@@ -52,9 +52,9 @@ tools:
     command: git --version
     regex: 'git version (?<version>\d+\.\d+\.\d+)'
 
-  node:
-    command: node --version
-    regex: 'v(?<version>\d+\.\d+\.\d+)'
+  textlint:
+    command: dotnet tool list
+    regex: '(?i)demaconsulting\.textlint\.tool\s+(?<version>\d+\.\d+\.\d+(?:-[a-zA-Z0-9.]+)?)'
 ```
 
 Platform-specific command overrides are supported for tools that behave differently across operating
@@ -70,7 +70,7 @@ The published versions report is included in the **Build Notes** PDF for every r
 - **dotnet**: 10.0.100
 - **git**: 2.43.0 (build-ubuntu)
 - **git**: 2.44.0 (build-windows)
-- **node**: 22.11.0
+- **textlint**: 0.1.0-beta.6
 ```
 
 When a tool has the same version across all jobs it is listed once. When versions differ, each version

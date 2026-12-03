@@ -5,32 +5,32 @@ toolchain, and their solutions.
 
 ## Linting
 
-### markdownlint-cli2 fails with "Cannot find module"
+### Lint script fails with "No scope selected"
 
-**Symptom:** Running `lint.ps1` produces an error such as:
+**Symptom:** Running `lint.ps1` (or `fix.ps1`) prints its usage text and an error such as:
 
 ```text
-Error: Cannot find module 'markdownlint-cli2'
+Error: No scope selected. Choose one or more of: -All, -Changed, -Check.
 ```
 
-**Cause:** The npm packages have not been installed.
+**Cause:** The scripts require a scope and exit 1 when run without one.
 
-**Solution:** Run `npm install` in the directory containing `package.json`, or re-run the lint
-script — it installs npm packages automatically before linting.
+**Solution:** Pass a scope: `./lint.ps1 -All` for the full check (as CI/CD runs it), or
+`./lint.ps1 -Changed` while iterating. Run `./lint.ps1 -Help` for every switch and check name.
 
 ---
 
-### cspell flags a valid technical term as misspelled
+### TextLint flags a valid technical term as misspelled
 
-**Symptom:** cspell reports a word as misspelled that is a genuine tool name, identifier, or
+**Symptom:** TextLint reports an `Unknown word` that is a genuine tool name, identifier, or
 technical term.
 
 **Cause:** The word is not in the project word list.
 
-**Solution:** Do **not** add the word to `.cspell.yaml` without a review. Instead:
+**Solution:** Do **not** add the word to `.textlint.yaml` without a review. Instead:
 
 1. Confirm the word is spelled correctly.
-2. Add the word to the `words` list in `.cspell.yaml` as part of the pull request that introduces
+2. Add the word to the `words` list in `.textlint.yaml` as part of the pull request that introduces
    the technical term, or open a separate proposal (issue or pull request) if the term is being
    added independently.
 3. Ensure the change is discussed and reviewed before merging — the word list update may be
@@ -40,27 +40,29 @@ See the [word list policy](linting.md#word-list-policy) for details.
 
 ---
 
-### yamllint fails with "wrong indentation"
+### YamlLint fails with "wrong indentation"
 
-**Symptom:** yamllint reports indentation errors in a YAML file that looks correctly indented.
+**Symptom:** YamlLint reports indentation errors in a YAML file that looks correctly indented.
 
 **Cause:** The file uses tabs instead of spaces, or inconsistent indentation widths.
 
 **Solution:** Convert all indentation to 2-space soft tabs. Many editors can be configured in
 their settings to enforce this; teams may also add an `.editorconfig` file to standardize
-indentation. Check that your editor is not inserting tab characters in YAML files.
+indentation. Check that your editor is not inserting tab characters in YAML files. Run
+`./fix.ps1 -Changed` to let `dotnet yamllint --fix` repair the indentation of the changed files.
 
 ---
 
-### Lint script fails with "python: command not found"
+### YamlLint fails with "wrong new line character"
 
-**Symptom:** The lint script fails because Python is not found.
+**Symptom:** YamlLint reports `wrong new line character: expected \n (new-lines)` for a YAML file,
+typically on Windows.
 
-**Cause:** Python is not installed or is not on the `PATH`.
+**Cause:** The file has Windows (CRLF) line endings, and the template `.yamllint.yaml` expects LF.
 
-**Solution:** Install Python 3.11 or later and ensure the `python` (or `python3`) command is
-available in the shell used to run the script. On some systems you may need to create a `python`
-alias pointing to `python3`.
+**Solution:** Copy the template `.gitattributes` (`* text=auto eol=lf`) to the repository root so
+that Git checks out text files with LF on every platform, then run `./fix.ps1 -Changed` to convert
+the files that are already checked out.
 
 ---
 
@@ -181,27 +183,26 @@ review-sets were last updated.
 
 ## PDF Generation
 
-### Pandoc fails with "Cannot find filter mermaid-filter"
+### Pandoc fails to run the CanvasNet filter
 
-**Symptom:**
+**Symptom:** Pandoc stops while running `docs/filters/canvasnet.lua`, for example because the
+`canvasnet` command cannot be found, or with a `usage-error` from the filter.
 
-```text
-Error running filter node_modules/.bin/mermaid-filter
-```
+**Cause:** The CanvasNet .NET tool has not been restored, or the Lua shim was written by a different
+version of the tool than the one pinned in `.config/dotnet-tools.json`.
 
-**Cause:** The `mermaid-filter` npm package is not installed.
+**Solution:**
 
-**Solution:** Check that `mermaid-filter` is listed as a devDependency in your project's
-`package.json`, then run `npm install` in the repository root.
+1. Confirm that `.config/dotnet-tools.json` lists `demaconsulting.canvasnet.tool`, then run
+   `dotnet tool restore` in the repository root.
+2. Write the shim again with the pinned tool and commit it:
 
-On **Windows**, pandoc cannot invoke the bare `mermaid-filter` binary directly. Use the `.cmd`
-wrapper instead:
+   ```bash
+   dotnet canvasnet pandoc-filter --write-shim docs/filters/canvasnet.lua
+   ```
 
-```text
---filter node_modules/.bin/mermaid-filter.cmd
-```
-
-See the CI/CD example in [PDF Generation](pdf-generation.md) for the correct Windows invocation.
+Run `dotnet canvasnet help pandoc` for the filter's attributes, cache, and error codes. See
+[PDF Generation](pdf-generation.md) for the document definition that lists the filter.
 
 ---
 
@@ -220,8 +221,6 @@ external resources unavailable at render time.
    the HTML file.
 3. If the pipeline uses `self-contained: true` in the Pandoc definition, ensure Pandoc is producing
    self-contained HTML before Weasyprint processes it.
-4. On headless Linux environments, ensure a Chromium-compatible browser is installed for
-   `mermaid-filter`.
 
 ---
 
