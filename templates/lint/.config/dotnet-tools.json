@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "isRoot": true,
+  "tools": {
+    "demaconsulting.reqstream": {
+      "version": "2.0.0-beta.2",
+      "commands": [
+        "reqstream"
+      ]
+    },
+    "demaconsulting.versionmark": {
+      "version": "2.0.0-beta.2",
+      "commands": [
+        "versionmark"
+      ]
+    },
+    "demaconsulting.reviewmark": {
+      "version": "2.0.0-beta.2",
+      "commands": [
+        "reviewmark"
+      ]
+    },
+    "demaconsulting.sysml2tools.tool": {
+      "version": "0.3.0-beta.7",
+      "commands": [
+        "sysml2tools"
+      ]
+    },
+    "demaconsulting.textlint.tool": {
+      "version": "0.1.0-beta.6",
+      "commands": [
+        "textlint"
+      ],
+      "rollForward": false
+    },
+    "demaconsulting.lintmark": {
+      "version": "0.1.0-beta.4",
+      "commands": [
+        "lintmark"
+      ],
+      "rollForward": false
+    },
+    "demaconsulting.yamllint.tool": {
+      "version": "0.1.0-beta.3",
+      "commands": [
+        "yamllint"
+      ],
+      "rollForward": false
+    }
+  }
+}
