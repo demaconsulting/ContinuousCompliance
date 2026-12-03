@@ -49,8 +49,23 @@ dotnet pandoc \
 The `filters` entry runs the [CanvasNet](https://github.com/demaconsulting/CanvasNet) Pandoc filter, which
 renders any Mermaid diagram blocks embedded in the Markdown into images during the conversion. The Lua
 shim `docs/filters/canvasnet.lua` is written by
-`dotnet canvasnet pandoc-filter --write-shim docs/filters/canvasnet.lua` and calls the CanvasNet .NET tool
-pinned in `.config/dotnet-tools.json`; documents without diagrams build without starting the tool.
+`dotnet canvasnet pandoc-filter --write-shim docs/filters/canvasnet.lua` and calls the CanvasNet .NET tool;
+documents without diagrams build without starting the tool.
+
+The templates in this repository do not pin CanvasNet, so add it to your repository's
+`.config/dotnet-tools.json` at the version pinned in the
+[TemplateDotNetTool manifest](https://github.com/demaconsulting/TemplateDotNetTool/blob/main/.config/dotnet-tools.json),
+then run `dotnet tool restore`:
+
+```json
+"demaconsulting.canvasnet.tool": {
+  "version": "0.2.0-beta.16",
+  "commands": [
+    "canvasnet"
+  ],
+  "rollForward": false
+}
+```
 
 ## Stage 2: HTML to PDF with Weasyprint
 

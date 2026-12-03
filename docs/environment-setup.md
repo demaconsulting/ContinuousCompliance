@@ -26,7 +26,7 @@ git --version
 
 The linters (TextLint, LintMark, and YamlLint) are .NET local tools, run by the lint scripts bundled in
 every Continuous Compliance project. Copy the lint scripts, `scripts/ProjectScripts.psm1`,
-`.config/dotnet-tools.json`, and the configuration files from `templates/lint/` (or from a reference
+`.config/dotnet-tools.json`, `.gitattributes`, and the configuration files from `templates/lint/` (or from a reference
 project) into your repository root, then run the lint script:
 
 ```powershell
@@ -74,7 +74,8 @@ Each command prints a summary and exits with code 0 if all built-in tests pass.
 
 The PDF generation pipeline renders Mermaid diagram blocks embedded in Markdown with the
 [CanvasNet](https://github.com/demaconsulting/CanvasNet) Pandoc filter. CanvasNet is a .NET local tool
-declared in `.config/dotnet-tools.json` alongside the other tools; Pandoc runs it through the Lua shim
+declared in `.config/dotnet-tools.json` alongside the other tools (see [PDF Document
+Generation](pdf-generation.md) for the entry to add); Pandoc runs it through the Lua shim
 `docs/filters/canvasnet.lua`. Write the shim once after adding the tool, and again after each update of
 the tool:
 

@@ -110,8 +110,8 @@ Install the pinned tools with `dotnet tool restore`. The lint scripts run it bef
 The lint scripts provided in [`templates/lint/`](https://github.com/demaconsulting/ContinuousCompliance/tree/main/templates/lint) are the single source of truth
 for linting — they are used both locally by developers and by the CI/CD pipeline, ensuring rules are
 defined in only one place. To use them in your own repository, copy `fix.ps1`, `lint.ps1`,
-`scripts/ProjectScripts.psm1`, `.config/dotnet-tools.json`, and the corresponding lint configuration files
-from `templates/lint/` into the root of your repository.
+`scripts/ProjectScripts.psm1`, `.config/dotnet-tools.json`, `.gitattributes`, and the corresponding lint
+configuration files from `templates/lint/` into the root of your repository.
 
 `lint.ps1` and `fix.ps1` follow the same script contract as `build.ps1` in the
 [template projects](https://github.com/demaconsulting/TemplateDotNetTool):

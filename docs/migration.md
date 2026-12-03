@@ -20,8 +20,8 @@ add compliance automation progressively without disrupting day-to-day developmen
 Linting is the lowest-risk starting point. It has no dependency on other pipeline stages and can be
 introduced with a single CI/CD job.
 
-- [ ] Copy `lint.ps1`, `fix.ps1`, `scripts/ProjectScripts.psm1`, `.config/dotnet-tools.json`, and the lint
-  configuration files from
+- [ ] Copy `lint.ps1`, `fix.ps1`, `scripts/ProjectScripts.psm1`, `.config/dotnet-tools.json`, `.gitattributes`
+  (LF line endings, which YamlLint expects), and the lint configuration files from
   [`templates/lint/`](https://github.com/demaconsulting/ContinuousCompliance/tree/main/templates/lint)
   into your repository root
 - [ ] Run `./fix.ps1 -All` to apply the automatic formatting fixes, then run `./lint.ps1 -All` locally and
@@ -98,8 +98,9 @@ PDF generation collects all the documents produced by previous stages and render
 archivable PDF/A-3u files. It depends on all upstream stages being in place.
 
 - [ ] Install Pandoc and Weasyprint: add them to `.config/dotnet-tools.json`
-- [ ] Install CanvasNet for Mermaid diagrams: add it to `.config/dotnet-tools.json` and write the Pandoc
-  filter shim with `dotnet canvasnet pandoc-filter --write-shim docs/filters/canvasnet.lua`
+- [ ] Install CanvasNet for Mermaid diagrams: add `demaconsulting.canvasnet.tool` to `.config/dotnet-tools.json`
+  (see [PDF Document Generation](pdf-generation.md) for the entry) and write the Pandoc filter shim with
+  `dotnet canvasnet pandoc-filter --write-shim docs/filters/canvasnet.lua`
 - [ ] Create `definition.yaml` files for each document type, listing `docs/filters/canvasnet.lua` under
   `filters`
 - [ ] Create a shared HTML template and CSS stylesheet
