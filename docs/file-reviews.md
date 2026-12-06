@@ -151,7 +151,7 @@ handling, usability, tests, security, readability, and the cross-checks between 
 implementation, and tests; sections that do not apply are marked N/A with a reason.
 
 DEMA's formal-review agents download the Markdown checklist from its stable URL at the start of every review, so its
-location never changes.
+location never changes; the checklist's [README](review-template/README.md) explains its versions and change rules.
 
 ## CI/CD Integration
 

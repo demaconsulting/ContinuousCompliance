@@ -10,29 +10,29 @@
 #   pwsh ./lint.ps1 -Help                     Print the usage text and exit 0
 #   pwsh ./lint.ps1 -All                      All checks (CI merge gate)
 #   pwsh ./lint.ps1 -Changed [-Base <ref>]    Only the checks whose inputs changed since <ref>
-#                                             (default origin/main, else main) plus uncommitted changes;
-#                                             a selected check runs over the whole repository (read-only),
-#                                             except dotnet format, which is limited to the changed .cs files
-#                                             unless project or build configuration files changed
-#   pwsh ./lint.ps1 -Check lintmark,textlint  Only the named checks, in full; with -Changed, only the named
-#                                             checks whose inputs changed
+#                                             (default origin/main, else main) plus uncommitted changes
+#   pwsh ./lint.ps1 -Check lintmark,textlint  Only the named checks, in full; combine with -Changed to
+#                                             limit them to changed inputs
 #   Add -DryRun to any scope to print which checks would run without running them.
 #   With no arguments the usage text is printed and the script exits 1 (a scope must be chosen).
+#
+# SHARED MODULE:
+#   scripts/ProjectScripts.psm1 is delivered by the Agents release zip and is byte-identical in every
+#   DEMA repository; never edit it here. Replace it by extracting a newer Agents release.
 #
 # EXTENSION POINTS:
 #   Search for "[PROJECT-SPECIFIC]" comments to find the designated locations
 #   for adding project-specific lint checks.
 #
-# CUSTOMIZATION:
-#   This script belongs to the project: extend it as the project grows. Add steps at the
-#   [PROJECT-SPECIFIC] points, update tool versions, and add optional parameters that focus a run.
+# MODIFICATION POLICY:
+#   Only modify this file to add project-specific operations at the designated
+#   [PROJECT-SPECIFIC] extension points, or to update tool versions as needed.
 #   To add a check, add it to the $checks table (its name becomes a valid -Check value and
 #   appears in the usage text), then add its input filter and its run step at the
-#   [PROJECT-SPECIFIC] points. The reusable scoping logic lives in scripts/ProjectScripts.psm1,
-#   which is delivered by the Agents release zip, is shared across repositories, and must never
-#   be edited here.
+#   [PROJECT-SPECIFIC] points. The reusable scoping logic lives in the shared module, which is
+#   delivered by the Agents release zip, identical in every repository, and must not be edited here.
 #   With no arguments the script prints the usage text and exits 1; -All must still run every
-#   check (CI relies on that), and never remove or weaken a check to make it pass.
+#   check (CI relies on that). Never remove or weaken a check to make it pass.
 
 param(
     # Run every check (what CI runs).
@@ -63,14 +63,10 @@ Import-Module (Join-Path $PSScriptRoot 'scripts/ProjectScripts.psm1') -Force
 # ==============================================================================
 
 $checks = [ordered]@{
-    yamllint    = @{ Title = 'YAML';             Skip = 'no YAML files changed' }
-    textlint    = @{ Title = 'spelling';         Skip = 'no spell-checked files changed' }
-    lintmark    = @{ Title = 'markdown';         Skip = 'no Markdown files changed' }
-    reqstream   = @{ Title = 'reqstream';        Skip = 'no requirements files changed' }
-    versionmark = @{ Title = 'versionmark';      Skip = '.versionmark.yaml not changed' }
-    reviewmark  = @{ Title = 'reviewmark';       Skip = 'no reviewed files changed' }
-    sysml2tools = @{ Title = 'sysml2tools';      Skip = 'no SysML2 model files changed' }
-    format      = @{ Title = 'dotnet format';    Skip = 'no C# or project files changed' }
+    yamllint = @{ Title = 'YAML';     Skip = 'no YAML files changed' }
+    textlint = @{ Title = 'spelling'; Skip = 'no spell-checked files changed' }
+    lintmark = @{ Title = 'markdown'; Skip = 'no Markdown files changed' }
+    checklist = @{ Title = 'review checklist'; Skip = 'review checklist not changed' }
 }
 
 # ==============================================================================
@@ -82,14 +78,14 @@ function Show-Usage {
         -Purpose 'run the lint checks (the CI merge gate); exits 1 if any check fails.' `
         -Options ([ordered]@{
             '-All'           = 'Every check (what CI runs); cannot be combined with another scope.'
-            '-Changed'       = 'Only the checks whose inputs changed (since the base, plus uncommitted); they run repository-wide.'
+            '-Changed'       = 'Only the checks whose inputs changed since the base, plus uncommitted files.'
             '-Base <ref>'    = 'Base reference for -Changed (default origin/main, else main).'
-            '-Check <names>' = 'Only the named checks, in full; with -Changed, only the named checks whose inputs changed.'
+            '-Check <names>' = 'Only the named checks, in full; with -Changed, limited to changed inputs.'
             '-DryRun'        = 'Print which checks would run or be skipped, then exit 0 without running anything.'
             '-Help'          = 'Print this text and exit 0.'
         }) `
         -ChecksLabel 'Checks' -Checks @($checks.Keys) `
-        -Examples @('-Changed', '-Check lintmark,textlint', '-Check format -Changed -DryRun', '-All')
+        -Examples @('-Changed', '-Check lintmark,textlint', '-Check lintmark -Changed -DryRun', '-All')
 }
 
 if ($Help) { Show-Usage; exit 0 }
@@ -120,7 +116,6 @@ if ($Check) {
 
 $inputsChanged = @{}
 foreach ($name in $checks.Keys) { $inputsChanged[$name] = $true }
-$formatInclude = @()
 
 if ($Changed) {
     $files = Get-ChangedFiles -Base $Base
@@ -141,32 +136,10 @@ if ($Changed) {
         # LintMark: Markdown files, .lintmark.yaml, and .editorconfig (LintMark reads both)
         $inputsChanged.lintmark = $toolManifest -or (Test-AnyMatch $files '\.md$|(^|/)\.lintmark\.yaml$|(^|/)\.editorconfig$')
 
-        # ReqStream: the requirements tree
-        $inputsChanged.reqstream = $toolManifest -or (Test-AnyMatch $files '^requirements\.yaml$|^docs/reqstream/')
-
-        # VersionMark: its definition file
-        $inputsChanged.versionmark = $toolManifest -or (Test-AnyMatch $files '^\.versionmark\.yaml$')
-
-        # ReviewMark: its definition and the files its 'needs-review' patterns track
-        $inputsChanged.reviewmark = $toolManifest -or (Test-AnyMatch $files "^\.reviewmark\.yaml$|$(Get-ReviewMarkPattern)")
-
-        # SysML2Tools: the architecture model
-        $inputsChanged.sysml2tools = $toolManifest -or (Test-AnyMatch $files '^docs/sysml2/')
-
-        # dotnet format: the changed .cs files only, or everything when project or build configuration changed
-        $formatScope = Get-DotnetFormatScope $files
-        $inputsChanged.format = $formatScope.Run
-        $formatInclude = $formatScope.Include
-
         # [PROJECT-SPECIFIC] Add input filters for repository-specific checks here.
 
-        # A change to this script or the shared module changes the selection logic itself, so every selected
-        # check runs over the whole repository (no input filter could say what it affects)
-        if (Test-AnyMatch $files '^(lint\.ps1|scripts/ProjectScripts\.psm1)$') {
-            Write-Host "Running all selected checks over the whole repository: lint.ps1 or scripts/ProjectScripts.psm1 changed."
-            foreach ($name in $checks.Keys) { $inputsChanged[$name] = $true }
-            $formatInclude = @()
-        }
+        # Review checklist: the checklist, its baseline of check IDs, and this script
+        $inputsChanged.checklist = Test-AnyMatch $files '^docs/review-template/|^lint\.ps1$'
     }
 }
 
@@ -177,7 +150,6 @@ foreach ($name in $checks.Keys) {
     if ($name -notin $wanted) { $skipReason[$name] = 'not selected by -Check' }
     else { $skipReason[$name] = $checks[$name].Skip }
 }
-if (-not $run.format) { $formatInclude = @() }
 
 function Write-Skipped {
     param([string]$Name)
@@ -188,7 +160,6 @@ if ($DryRun) {
     foreach ($name in $checks.Keys) {
         Write-Host ("  {0,-12} {1}" -f $name, ($run[$name] ? 'run' : "skip ($($skipReason[$name]))"))
     }
-    if ($formatInclude.Count -gt 0) { Write-Host "  dotnet format limited to: $($formatInclude -join ' ')" }
     Write-Host "Dry run: no check was run."
     exit 0
 }
@@ -201,9 +172,9 @@ if ($DryRun) {
 $lintError = $false
 
 # --- DOTNET TOOLS RESTORE ---
-# Restores the local dotnet tools; required by YamlLint, TextLint, LintMark, and the compliance tools.
+# Restores the local dotnet tools; required by YamlLint, TextLint, and LintMark.
 $skipDotnetTools = $true
-if ($run.yamllint -or $run.textlint -or $run.lintmark -or $run.reqstream -or $run.versionmark -or $run.reviewmark -or $run.sysml2tools) {
+if ($run.yamllint -or $run.textlint -or $run.lintmark) {
     $skipDotnetTools = $false
     dotnet tool restore > $null
     if ($LASTEXITCODE -ne 0) { $lintError = $true; $skipDotnetTools = $true }
@@ -245,84 +216,53 @@ if ($run.lintmark) {
     Write-Skipped 'lintmark'
 }
 
-# [PROJECT-SPECIFIC] Add additional lint checks here.
-
-# --- DOTNET LINTING SECTION ---
-# Runs compliance tools: reqstream, versionmark, reviewmark, sysml2tools.
-if ($run.reqstream) {
-    Write-Host "Linting: reqstream..."
-    if (-not $skipDotnetTools) {
-        dotnet reqstream --lint --enforce --requirements requirements.yaml
-        if ($LASTEXITCODE -ne 0) { $lintError = $true }
-    }
-} else {
-    Write-Skipped 'reqstream'
-}
-
-if ($run.versionmark) {
-    Write-Host "Linting: versionmark..."
-    if (-not $skipDotnetTools) {
-        dotnet versionmark --lint
-        if ($LASTEXITCODE -ne 0) { $lintError = $true }
-    }
-} else {
-    Write-Skipped 'versionmark'
-}
-
-if ($run.reviewmark) {
-    Write-Host "Linting: reviewmark..."
-    if (-not $skipDotnetTools) {
-        dotnet reviewmark --lint
-        if ($LASTEXITCODE -ne 0) { $lintError = $true }
-    }
-} else {
-    Write-Skipped 'reviewmark'
-}
-
-if ($run.sysml2tools) {
-    Write-Host "Linting: sysml2tools..."
-    if (-not $skipDotnetTools -and (Test-Path docs/sysml2)) {
-        dotnet sysml2tools lint --strict-unresolved 'docs/sysml2/**/*.sysml'
-        if ($LASTEXITCODE -ne 0) { $lintError = $true }
-    }
-} else {
-    Write-Skipped 'sysml2tools'
-}
-
-# [PROJECT-SPECIFIC] Add additional dotnet tool lint checks here.
-# Example:
-#   if (-not $skipDotnetTools) {
-#       dotnet custom-tool --lint
-#       if ($LASTEXITCODE -ne 0) { $lintError = $true }
-#   }
-
-# --- DOTNET FORMATTING SECTION ---
-# Verifies C# code formatting matches .editorconfig rules.
-if ($run.format) {
-    if ($formatInclude.Count -gt 0) {
-        Write-Host "Linting: dotnet format ($($formatInclude.Count) changed C# files)..."
+# --- REVIEW CHECKLIST SECTION ---
+# [PROJECT-SPECIFIC] Formal-review agents download docs/review-template/review-template.md from its raw
+# URL at runtime, and ReviewCenter embeds a frozen copy of its checks, so the file must stay at its path
+# and its check IDs must never be removed, renamed, or reordered. New checks are appended and added to
+# docs/review-template/check-ids.txt, which lists every ID in order. See docs/review-template/README.md.
+if ($run.checklist) {
+    Write-Host "Linting: review checklist..."
+    $checklistPath = 'docs/review-template/review-template.md'
+    $baselinePath = 'docs/review-template/check-ids.txt'
+    if (-not (Test-Path $checklistPath)) {
+        Write-Host "${checklistPath}: missing; the formal-review agents download this exact path"
+        $lintError = $true
+    } elseif (-not (Test-Path $baselinePath)) {
+        Write-Host "${baselinePath}: missing"
+        $lintError = $true
     } else {
-        Write-Host "Linting: dotnet format..."
-    }
-    $skipDotnetFormat = $false
-    dotnet restore > $null
-    if ($LASTEXITCODE -ne 0) { $lintError = $true; $skipDotnetFormat = $true }
-
-    if (-not $skipDotnetFormat) {
-        $formatArgs = @('--verify-no-changes', '--no-restore')
-        if ($formatInclude.Count -gt 0) { $formatArgs += @('--include') + $formatInclude }
-        dotnet format @formatArgs
-        if ($LASTEXITCODE -ne 0) { $lintError = $true }
+        $checklist = Get-Content $checklistPath
+        $ids = @($checklist | ForEach-Object { if ($_ -match '^\| ([A-Z]+-\d+) \|') { $Matches[1] } })
+        $baseline = @(Get-Content $baselinePath | ForEach-Object { $_.Trim() } | Where-Object { $_ -and -not $_.StartsWith('#') })
+        $missing = @($baseline | Where-Object { $_ -notin $ids })
+        $unlisted = @($ids | Where-Object { $_ -notin $baseline })
+        if ($missing.Count -gt 0) {
+            Write-Host "${checklistPath}: checks removed or renamed: $($missing -join ', ')"
+            $lintError = $true
+        }
+        if ($unlisted.Count -gt 0) {
+            Write-Host "${checklistPath}: checks not in ${baselinePath} (append them there): $($unlisted -join ', ')"
+            $lintError = $true
+        }
+        if (($missing.Count -eq 0) -and ($unlisted.Count -eq 0) -and (($ids -join ',') -ne ($baseline -join ','))) {
+            Write-Host "${checklistPath}: checks are not in the order of ${baselinePath}; append new checks, never reorder"
+            $lintError = $true
+        }
+        if (-not ($checklist -match '^\| Checklist Version \| \S')) {
+            Write-Host "${checklistPath}: the 'Checklist Version' row of the Review Details table is missing"
+            $lintError = $true
+        }
     }
 } else {
-    Write-Skipped 'format'
+    Write-Skipped 'checklist'
 }
 
-# [PROJECT-SPECIFIC] Add additional format verification checks here.
-# Example (clang-format check for C/C++):
-#   Get-ChildItem -Recurse -Include "*.cpp","*.hpp","*.h" | ForEach-Object {
-#       $result = clang-format --dry-run --Werror $_.FullName 2>&1
-#       if ($LASTEXITCODE -ne 0) { Write-Output $result; $lintError = $true }
+# [PROJECT-SPECIFIC] Add additional dotnet tool-based lint checks here.
+# Example (a tool from .config/dotnet-tools.json):
+#   if (-not $skipDotnetTools) {
+#       dotnet mytool
+#       if ($LASTEXITCODE -ne 0) { $lintError = $true }
 #   }
 
 exit ($lintError ? 1 : 0)

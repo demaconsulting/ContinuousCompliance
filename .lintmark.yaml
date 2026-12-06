@@ -31,3 +31,6 @@ ignore:
   - 'docs/requirements_doc/requirements.md'
   - 'docs/requirements_doc/justifications.md'
   - 'docs/requirements_report/trace_matrix.md'
+  # The formal review checklist keeps the exact layout that the formal-review agents and ReviewCenter
+  # rely on, so it is not reformatted; lint.ps1 guards its path and check IDs instead (check 'checklist')
+  - 'docs/review-template/review-template.md'

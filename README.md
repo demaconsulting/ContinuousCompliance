@@ -187,7 +187,9 @@ signing. DEMA's formal-review agents download it at runtime from
 
 <https://github.com/demaconsulting/ContinuousCompliance/raw/refs/heads/main/docs/review-template/review-template.md>
 
-so its path never changes. See [File Reviews](docs/file-reviews.md#review-checklist) for how it is used.
+so its path never changes, and its checks are only ever added, never removed or reordered. See
+[File Reviews](docs/file-reviews.md#review-checklist) for how it is used, and the checklist's
+[README](docs/review-template/README.md) for its change rules.
 
 ## License
 

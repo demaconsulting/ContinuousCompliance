@@ -22,15 +22,13 @@ All three are .NET tools, so linting needs only the .NET SDK: no Node.js or Pyth
 
 ## Configuration
 
-Template configuration files are provided in
-[`templates/lint/`](https://github.com/demaconsulting/ContinuousCompliance/tree/main/templates/lint) and should be
-copied to the repository root when setting up linting for a new project.
+The configuration files live at the repository root. Copy them from the Agents [`template` branch][template] when
+setting up linting for a new project; this repository uses the same files.
 
 ### LintMark
 
-Markdown linting is configured via
-[`.lintmark.yaml`](https://github.com/demaconsulting/ContinuousCompliance/blob/main/templates/lint/.lintmark.yaml) at
-the repository root. Every setting has a default, so the file lists only what it changes. Key configuration highlights:
+Markdown linting is configured via `.lintmark.yaml` at the repository root. Every setting has a default, so the file
+lists only what it changes. Key configuration highlights:
 
 - LintMark's default rules apply, including ATX-style headers (`# Header`) and a 120-character line length
 - Documents without a top-level header are permitted, so Markdown fragments assembled by Pandoc lint cleanly
@@ -41,9 +39,7 @@ of rules.
 
 ### TextLint
 
-Spell-checking is configured via
-[`.textlint.yaml`](https://github.com/demaconsulting/ContinuousCompliance/blob/main/templates/lint/.textlint.yaml) at
-the repository root. Key configuration highlights:
+Spell-checking is configured via `.textlint.yaml` at the repository root. Key configuration highlights:
 
 - Selects the files to check with the `files` setting, including hidden paths such as `.github/`
 - Includes a project word list of genuine technical terms (tool names, identifiers) to prevent false positives
@@ -63,18 +59,16 @@ Doing so defeats the purpose of spell-checking and reduces the quality of the re
 
 ### YamlLint
 
-YAML linting is configured via
-[`.yamllint.yaml`](https://github.com/demaconsulting/ContinuousCompliance/blob/main/templates/lint/.yamllint.yaml) at
-the repository root. YamlLint reads the same configuration format as Python's yamllint. Key configuration highlights:
+YAML linting is configured via `.yamllint.yaml` at the repository root. YamlLint reads the same configuration format as
+Python's yamllint. Key configuration highlights:
 
 - Extends the yamllint default rule set
 - Allows `on:` and `off:` as non-boolean values (required for GitHub Actions workflow keys)
 - Line length is capped at 120 characters
 - Enforces 2-space indentation and requires at least 2 spaces before inline comments
 
-YamlLint expects LF line endings. The template
-[`.gitattributes`](https://github.com/demaconsulting/ContinuousCompliance/blob/main/templates/lint/.gitattributes)
-checks text files out with LF on every platform. Run `dotnet yamllint help rules` for the full list of rules.
+YamlLint expects LF line endings. The template `.gitattributes` (`* text=auto eol=lf`) checks text files out with LF
+on every platform. Run `dotnet yamllint help rules` for the full list of rules.
 
 ### .config/dotnet-tools.json
 
@@ -88,12 +82,11 @@ Install the pinned tools with `dotnet tool restore`. The lint scripts run it bef
 
 ## Running Linting
 
-The lint scripts provided in
-[`templates/lint/`](https://github.com/demaconsulting/ContinuousCompliance/tree/main/templates/lint) are the single
-source of truth for linting — they are used both locally by developers and by the CI/CD pipeline, ensuring rules are
-defined in only one place. To use them in your own repository, copy `fix.ps1`, `lint.ps1`,
-`scripts/ProjectScripts.psm1`, `.config/dotnet-tools.json`, `.gitattributes`, and the corresponding lint configuration
-files from `templates/lint/` into the root of your repository.
+The lint scripts are the single source of truth for linting: developers run them locally and the CI pipeline runs
+them, so the rules are defined in only one place. To use them in your own repository, take `fix.ps1`, `lint.ps1`,
+`.gitattributes`, and the lint configuration files from the Agents [`template` branch][template], and
+`scripts/ProjectScripts.psm1` from the [Agents release zip][agents-releases]. Remove the checks that do not apply yet
+(for example ReqStream before the project has requirements).
 
 `lint.ps1` and `fix.ps1` follow the same script contract as `build.ps1` in the
 [template projects](https://github.com/demaconsulting/TemplateDotNetTool):
@@ -169,3 +162,5 @@ Run `./lint.ps1 -Help` or `./fix.ps1 -Help` for the full list of switches and ch
 [lintmark]: https://github.com/demaconsulting/LintMark
 [textlint]: https://github.com/demaconsulting/TextLint
 [yamllint]: https://github.com/demaconsulting/YamlLint
+[agents-releases]: https://github.com/demaconsulting/Agents/releases
+[template]: https://github.com/demaconsulting/Agents/tree/template

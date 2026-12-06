@@ -29,6 +29,7 @@ Each check must be recorded with one of the following outcomes:
 | Review Title | _[Review title]_ |
 | Fingerprint | _[Fingerprint of the complete file set]_ |
 | Review Date | _[YYYY-MM-DD]_ |
+| Checklist Version | 1 |
 
 ### 1.5 Reviewers
 
