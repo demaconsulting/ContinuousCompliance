@@ -6,11 +6,13 @@ check IDs never change; new checks are only ever added.
 
 ## Files
 
-The checklist exists in two forms, and both carry the same checks.
+The checklist exists in two forms. The Markdown form is authoritative; the Word form is being brought back in line with
+it and is currently missing some checks, so check a Word review against the Markdown checks.
 
-- [`review-template.md`](review-template.md): the Markdown checklist that formal-review agents download and fill in.
+- [`review-template.md`](review-template.md): the authoritative Markdown checklist, which formal-review agents
+  download and fill in.
 - [`review-template.docx`](review-template.docx): the Word copy that people fill in and sign through DocuSeal; it
-  carries the signing fields.
+  carries the signing fields, and is being brought back in line with the Markdown checks.
 - [`check-ids.txt`](check-ids.txt): every check ID in order, which `lint.ps1` uses to make sure that no check is
   removed, renamed, or reordered.
 

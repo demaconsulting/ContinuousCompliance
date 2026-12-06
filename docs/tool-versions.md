@@ -59,7 +59,8 @@ tools:
 ```
 
 Platform-specific command overrides are supported for tools that behave differently across operating
-systems. `lint.ps1` runs `dotnet versionmark --lint` to check the file on every change.
+systems. In a repository built from the template, `lint.ps1` runs `dotnet versionmark --lint` to check the file on
+every change.
 
 ## Output
 

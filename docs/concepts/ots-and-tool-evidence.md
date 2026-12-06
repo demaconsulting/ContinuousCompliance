@@ -55,6 +55,6 @@ evidence proves it), and is reviewed in its own review-set.
 
 ## In DEMA's Toolchain
 
-Every DEMA tool in the pipeline has a built-in `--validate`, and FileAssert provides output assertions for Pandoc,
-WeasyPrint, and SonarScanner; see [Self-Validation and OTS Evidence](../self-validation.md) and
-[Requirements Enforcement](../requirements.md).
+The DEMA tools in the pipeline have a built-in `--validate`, except the repackaged Pandoc and WeasyPrint, which have
+none; FileAssert provides output assertions for those two and for SonarScanner; see
+[Self-Validation and OTS Evidence](../self-validation.md) and [Requirements Enforcement](../requirements.md).

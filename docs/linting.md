@@ -6,7 +6,8 @@ earliest possible point in the development process.
 
 Linting failures block all downstream pipeline stages, preventing lower-quality code or documentation from
 progressing further. DEMA projects lint with three .NET tools, LintMark, TextLint, and YamlLint, run by the shared
-`lint.ps1` script that also checks the configuration of the compliance tools.
+`lint.ps1` script; in a repository built from the template, the script also checks the configuration of the compliance
+tools.
 
 *The tool-independent idea: [Overview](concepts/overview.md#continuously-not-at-the-end).*
 
@@ -72,11 +73,12 @@ on every platform. Run `dotnet yamllint help rules` for the full list of rules.
 
 ### .config/dotnet-tools.json
 
-The linters are pinned as .NET local tools in `.config/dotnet-tools.json`, together with the compliance tools that
-`lint.ps1` also runs (ReqStream, VersionMark, ReviewMark, and SysML2Tools). If the consuming project already has a tool
-manifest, merge these tools into it rather than replacing the file. Take the entries, with their current versions,
-from the [TemplateDotNetTool tool manifest][template-manifest]; the package IDs are `demaconsulting.lintmark`,
-`demaconsulting.textlint.tool`, and `demaconsulting.yamllint.tool`.
+The linters are pinned as .NET local tools in `.config/dotnet-tools.json`. In a repository built from the template, the
+manifest also pins the compliance tools that its `lint.ps1` runs (ReqStream, VersionMark, ReviewMark, and SysML2Tools);
+this repository has no requirements, reviews, or model, so it pins only the three linters. If the consuming project
+already has a tool manifest, merge these tools into it rather than replacing the file. Take the entries, with their
+current versions, from the [TemplateDotNetTool tool manifest][template-manifest]; the package IDs are
+`demaconsulting.lintmark`, `demaconsulting.textlint.tool`, and `demaconsulting.yamllint.tool`.
 
 Install the pinned tools with `dotnet tool restore`. The lint scripts run it before linting.
 
@@ -125,13 +127,16 @@ Running locally:
 `lint.ps1` runs the lint checks and reports failures. It exits 1 if any check fails. Use it as the
 CI/CD merge gate and during pre-PR cleanup.
 
-It checks:
+In a repository built from the template, it checks:
 
 - **YAML** via `dotnet yamllint`
 - **Spelling** via `dotnet textlint`
 - **Markdown** via `dotnet lintmark`
 - **Compliance tools** via `reqstream`, `versionmark`, `reviewmark`, and `sysml2tools`
 - **C# formatting** via `dotnet format --verify-no-changes`
+
+A repository keeps only the checks that apply to it. This repository, for example, runs YAML, spelling, and Markdown
+checks plus a guard for the review checklist; run `./lint.ps1 -Help` to see a repository's checks.
 
 In CI/CD:
 

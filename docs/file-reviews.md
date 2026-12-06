@@ -94,7 +94,8 @@ reviews:
 | `reviews[].title` | The compliance question the review-set answers |
 | `reviews[].paths` | Glob patterns for the files covered and fingerprinted by the review-set |
 
-Run `dotnet reviewmark --lint` to check the file; `lint.ps1` runs it on every change. The
+Run `dotnet reviewmark --lint` to check the file; in a repository built from the template, `lint.ps1` runs it on
+every change. The
 [TemplateDotNetTool `.reviewmark.yaml`][template-reviewmark] is a complete, working example.
 
 ### Credentials for Authenticated URL Sources

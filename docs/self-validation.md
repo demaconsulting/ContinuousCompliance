@@ -12,7 +12,8 @@ exercise it. ReqStream then treats the results like any other test evidence.
 Each OTS item is proven by whichever route fits it.
 
 - **Self-validation**: the tool runs built-in tests with `--validate` and writes a TRX or JUnit file with
-  `--results`. Used for every DEMA tool in the pipeline.
+  `--results`. Used for every DEMA tool in the pipeline that provides `--validate`, which is all of them except the
+  repackaged PandocTool and WeasyprintTool.
 - **Output assertions**: [FileAssert](file-assertions.md) checks the files the tool produced and writes a TRX file.
   Used for Pandoc, WeasyPrint, and SonarScanner.
 - **Project tests**: the project's own tests exercise the item, and their results are the evidence. Used for test
@@ -23,8 +24,9 @@ quality requirement; see [Requirements Enforcement](requirements.md).
 
 ## Self-Validation
 
-Each DEMA tool includes a built-in `--validate` command that runs self-validation tests without external services,
-live servers, or real repositories. Self-validation serves two purposes:
+Each DEMA tool except the repackaged PandocTool and WeasyprintTool includes a built-in `--validate` command that runs
+self-validation tests without external services, live servers, or real repositories. Self-validation serves two
+purposes:
 
 1. **Verification**: it confirms that the installed version of the tool works in the target environment.
 2. **Test evidence**: its TRX or JUnit results prove the tool's OTS requirements in the trace matrix.

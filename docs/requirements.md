@@ -140,8 +140,9 @@ subsystem name for subsystem tests, and the class name for unit tests.
 
 ReqStream runs twice in the pipeline.
 
-- **Lint** (every change): `lint.ps1` runs `dotnet reqstream --requirements requirements.yaml --lint --enforce`,
-  which reports structural problems, broken references, and orphans before any test runs.
+- **Lint** (every change): in a repository built from the template, `lint.ps1` runs
+  `dotnet reqstream --requirements requirements.yaml --lint --enforce`, which reports structural problems, broken
+  references, and orphans before any test runs.
 - **Trace** (build-documents job, after all test results are collected):
 
 ```bash

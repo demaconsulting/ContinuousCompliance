@@ -38,8 +38,9 @@ tests live, so the model doubles as a map of the repository. The `sysml2-modelin
 
 SysML2Tools runs at two points, plus its own self-validation.
 
-- **Lint**: `lint.ps1` runs `dotnet sysml2tools lint --strict-unresolved` on `docs/sysml2/**/*.sysml`, so a broken
-  model fails the quality-checks job like any other lint error.
+- **Lint**: in a repository built from the template, `lint.ps1` runs
+  `dotnet sysml2tools lint --strict-unresolved` on `docs/sysml2/**/*.sysml`, so a broken model fails the
+  quality-checks job like any other lint error.
 - **Render**: the build-documents job runs `dotnet sysml2tools render` to write SVG diagrams into
   `docs/design/generated/`, which Pandoc then embeds in the Software Design document.
 - **Self-validation**: `dotnet sysml2tools --validate --results <file>` produces the evidence for the SysML2Tools OTS

@@ -79,7 +79,8 @@ attached to the GitHub release.
 
 The taglines below are those of each tool's own README; follow the link for details. Most DEMA tools serve
 `help` topics (for example `dotnet reqstream help`), so people and AI agents can ask the tool directly, and every DEMA
-tool in the pipeline has a built-in `--validate` self-validation (see
+tool in the pipeline except the repackaged PandocTool and WeasyprintTool has a built-in `--validate`
+self-validation; FileAssert checks the output of those two instead (see
 [Self-Validation and OTS Evidence](self-validation.md)).
 
 ### Evidence and Traceability
