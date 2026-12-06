@@ -1,109 +1,60 @@
 # File Assertions
 
-[DemaConsulting.FileAssert](https://github.com/demaconsulting/FileAssert) is a .NET CLI tool for
-asserting file properties using YAML-defined test suites. It validates files against acceptance
-criteria such as existence, size, content, and structured document requirements — making it ideal
-for verifying CI/CD pipeline outputs.
+Some evidence is not a unit test: a generated PDF has the right title, a package contains its files, an analysis tool
+wrote its report. [FileAssert](https://github.com/demaconsulting/FileAssert) turns such checks into ordinary test
+results: it runs YAML-defined assertions against files and writes TRX or JUnit results that ReqStream can trace like
+any other test.
 
 ## Role in Continuous Compliance
 
-FileAssert fills two roles in the Continuous Compliance pipeline:
+FileAssert fills two roles in the pipeline.
 
-1. **OTS Evidence** — assertions on outputs produced by third-party tools (Pandoc, WeasyPrint, or
-   any other tool) prove that those tools are functional in the target environment. These assertions
-   run *before* ReqStream generates the requirements documents, so the test results are available as
-   evidence when the trace matrix is assembled.
-
-2. **Output Validation** — assertions on all pipeline outputs (including the requirements and trace
-   matrix documents) confirm that each artifact was generated correctly, has the right content, and
-   meets structural requirements.
+1. **OTS evidence**: assertions on files produced by third-party tools (Pandoc, WeasyPrint, SonarScanner) show that
+   those tools worked in this environment. They run *before* ReqStream, so their results count as evidence for the
+   tools' OTS requirements.
+2. **Output validation**: assertions on every release document, including the requirements and trace matrix,
+   confirm that each one was generated with the right content and metadata.
 
 ## What FileAssert Can Check
 
-FileAssert supports a wide range of assertion types that apply to any file the pipeline produces:
+FileAssert applies to any file the pipeline produces, not only documents.
 
-| File Type | What Can Be Checked |
-| :-------- | :------------------ |
-| **Any file** | Existence (count, min, max), size (min-size, max-size) |
-| **Text files** | Contains string, does not contain string, matches regex, does not match regex |
-| **PDF documents** | Metadata fields (Title, Author, Subject, Keywords), page count, body text |
-| **HTML documents** | XPath node queries with count, min, or max |
-| **XML documents** | XPath node queries with count, min, or max |
-| **YAML documents** | Dot-notation path queries with count, min, or max |
-| **JSON documents** | Dot-notation path queries with count, min, or max |
+| File type | What can be checked |
+| :--- | :--- |
+| **Any file** | Existence (`count`, `min`, `max`) and size (`min-size`, `max-size`) |
+| **Text files** | Contains or does not contain a string; matches or does not match a regular expression |
+| **PDF documents** | Metadata fields (Title, Author, Subject, Keywords), page count, and body text |
+| **HTML and XML documents** | XPath queries with `count`, `min`, or `max` |
+| **YAML and JSON documents** | Dot-notation path queries with `count`, `min`, or `max` |
+| **Zip archives** | The files inside the archive, with the same criteria |
 
-This makes FileAssert applicable well beyond PDF validation — it can check build outputs,
-configuration artifacts, test result files, generated reports, and any other structured file
-the pipeline produces.
+Run `dotnet fileassert help` for the full reference.
 
 ## Configuration
 
-FileAssert reads a `.fileassert.yaml` file at the repository root. Tests are grouped using **tags**
-so they can be run in stages — for example, once per document group in the PDF pipeline:
+FileAssert reads `.fileassert.yaml` at the repository root. Each test has a name, tags for selecting groups of tests,
+and one or more file patterns with their criteria:
 
 ```yaml
 # .fileassert.yaml
 tests:
 
-  # --- File existence and size ---
+  # --- OTS evidence for SonarScanner (build job) ---
 
-  - name: MyProject_ArtifactsExist
-    tags: [smoke]
+  - name: SonarScanner_AnalysisSubmitted
+    tags: [sonarscanner]
     files:
-      - pattern: "artifacts/*.nupkg"
-        count: 1
-        min-size: 1024
-
-  # --- Text file content ---
-
-  - name: MyProject_ChangelogValid
-    tags: [smoke]
-    files:
-      - pattern: "CHANGELOG.md"
+      - pattern: ".sonarqube/**/report-task.txt"
         count: 1
         text:
-          - contains: "## "
-          - does-not-contain: "TODO"
+          - contains: "ceTaskId="
 
-  # --- JSON config/artifact ---
-
-  - name: MyProject_VersionCaptureValid
-    tags: [smoke]
-    files:
-      - pattern: "artifacts/versionmark-*.json"
-        min: 1
-        json:
-          - query: "tools"
-            min: 1
-
-  # --- YAML config/artifact ---
-
-  - name: MyProject_RequirementsValid
-    tags: [smoke]
-    files:
-      - pattern: "requirements.yaml"
-        count: 1
-        yaml:
-          - query: "sections"
-            min: 1
-
-  # --- XML (e.g. TRX test results) ---
-
-  - name: MyProject_TestResultsValid
-    tags: [smoke]
-    files:
-      - pattern: "artifacts/*.trx"
-        min: 1
-        xml:
-          - query: "//*[local-name()='UnitTestResult']"
-            min: 1
-
-  # --- HTML (e.g. Pandoc intermediate output) ---
+  # --- Pandoc output (build-documents job) ---
 
   - name: Pandoc_UserGuideHtml
     tags: [user-guide]
     files:
-      - pattern: "docs/user_guide/user_guide.html"
+      - pattern: "docs/user_guide/generated/user_guide.html"
         count: 1
         html:
           - query: "//head/title"
@@ -111,106 +62,94 @@ tests:
         text:
           - contains: "User Guide"
 
-  # --- PDF (e.g. WeasyPrint output) ---
+  # --- WeasyPrint output (build-documents job) ---
 
   - name: WeasyPrint_UserGuidePdf
     tags: [user-guide]
     files:
-      - pattern: "docs/MyProject User Guide.pdf"
+      - pattern: "docs/generated/MyProject User Guide.pdf"
         count: 1
         pdf:
           metadata:
             - field: "Title"
-              contains: "User Guide"
+              contains: "MyProject"
             - field: "Author"
               contains: "DEMA Consulting"
             - field: "Subject"
-              contains: "User Guide"
+              contains: "User guide"
           pages:
             min: 3
           text:
             - contains: "User Guide"
+
+  # --- Package contents ---
+
+  - name: MyProject_PackageContainsSbom
+    tags: [package]
+    files:
+      - pattern: "artifacts/*.nupkg"
+        count: 1
+        zip:
+          files:
+            - pattern: "_manifest/**/manifest.spdx.json"
+              count: 1
 ```
+
+The [TemplateDotNetTool `.fileassert.yaml`][template-fileassert] is a complete, working example with one tag per
+document group.
 
 ## Invocation
 
-FileAssert is invoked with a test name or tag to run only a targeted subset of tests. Pass
-`--results` to write a TRX or JUnit file that ReqStream can consume as test evidence:
+Name the tests or tags to run as arguments; with none, every test runs. Add `--results` to write a TRX (`.trx`) or
+JUnit (`.xml`) file:
 
 ```bash
-# Run tests matching a tag
-dotnet fileassert --tag build-notes --results artifacts/fileassert-build-notes.trx
+# Run the tests tagged build-notes
+dotnet fileassert --results artifacts/fileassert-build-notes.trx build-notes
 
-# Run tests matching a name
-dotnet fileassert MyProject_ArtifactsExist --results artifacts/fileassert-smoke.trx
+# Run one test by name
+dotnet fileassert --results artifacts/fileassert-sonar.trx SonarScanner_AnalysisSubmitted
 
-# Run all tests
+# Run every test
 dotnet fileassert --results artifacts/fileassert-all.trx
 ```
 
-## Acceptance Criteria Reference
-
-| Criterion | Description |
-| :-------- | :---------- |
-| `count` | Exact number of files matching the glob pattern |
-| `min` | Minimum number of files matching the glob pattern |
-| `max` | Maximum number of files matching the glob pattern |
-| `min-size` | Minimum file size in bytes |
-| `max-size` | Maximum file size in bytes |
-| `text[].contains` | File text must contain the specified string |
-| `text[].does-not-contain` | File text must not contain the specified string |
-| `text[].matches` | File text must match the specified regular expression |
-| `text[].does-not-contain-regex` | File text must not match the specified regular expression |
-| `pdf.metadata[].field` + `contains` | PDF metadata field must contain the specified text |
-| `pdf.metadata[].field` + `matches` | PDF metadata field must match the regular expression |
-| `pdf.pages.min` / `pdf.pages.max` | PDF page count bounds |
-| `pdf.text[].contains` | PDF body text must contain the specified text |
-| `html[].query` + `count`/`min`/`max` | XPath node selection with count assertions |
-| `xml[].query` + `count`/`min`/`max` | XPath node selection with count assertions |
-| `yaml[].query` + `count`/`min`/`max` | Dot-notation path with count assertions |
-| `json[].query` + `count`/`min`/`max` | Dot-notation path with count assertions |
-
 ## PDF Metadata Assertions
 
-When validating generated PDF documents, metadata fields map directly to the document's `title.txt`
-Pandoc front matter:
+PDF metadata comes from each document's `title.txt` Pandoc front matter:
 
-| PDF Metadata Field | Source in `title.txt` | Example Assertion |
-| :----------------- | :-------------------- | :---------------- |
-| `Title` | `title:` | `contains: "MyProject User Guide"` |
-| `Author` | `author:` | `contains: "DEMA Consulting"` |
-| `Subject` | `description:` | `contains: "User Guide"` |
-| `Keywords` | `keywords:` list | `contains: "User Guide"` |
+| PDF metadata field | Source in `title.txt` |
+| :--- | :--- |
+| `Title` | `title:` |
+| `Author` | `author:` |
+| `Subject` | `description:` |
+| `Keywords` | `keywords:` list |
 
-> **Note:** The `subtitle:` field in `title.txt` appears only on the visual cover page — it does
-> **not** map to any PDF metadata field. All `Subject` assertions must match the `description:`
-> field.
+> **Note:** the `subtitle:` field appears only on the cover page and does not map to any PDF metadata field, so
+> `Subject` assertions must match `description:`.
 
 ## OTS Evidence Timing
 
-In the PDF generation pipeline, FileAssert tests for each document group (build-notes, code-quality,
-code-review, design, user-guide) run *before* ReqStream generates the requirements and trace matrix
-documents. This is intentional: ReqStream consumes TRX files matching `artifacts/**/*.trx`, so the
-individual `fileassert-*.trx` result files are available as test evidence when ReqStream runs.
+Order matters, because ReqStream only counts results that exist when it runs.
 
-Tests for the requirements documents themselves (tagged `requirements`) run *after* ReqStream
-completes. They validate those final documents are well-formed but do not contribute to OTS
-requirements evidence.
+- The `sonarscanner` tests run in the build job, right after the SonarScanner `end` step.
+- The tests for each document group (build-notes, code-quality, code-review, design, verification, user-guide) run
+  right after that group is generated, before ReqStream.
+- FileAssert's own self-validation runs after the last document group and before ReqStream.
+- The `requirements` tests run *after* ReqStream, because they check its output; they validate the final documents
+  but are not OTS evidence.
 
 ## Self-Validation
 
-FileAssert includes built-in self-validation tests that verify its assertion engine is functional:
+FileAssert includes built-in self-validation:
 
 ```bash
 dotnet fileassert --validate --results artifacts/fileassert-self-validation.trx
 ```
 
-Run self-validation after the document-group assertions and before ReqStream, so the result is
-available as evidence for FileAssert's own requirements.
-
 ## CI/CD Integration
 
-A complete document-generation job interleaves FileAssert assertions with document production:
+A document-generation job interleaves generation and assertions:
 
 ```yaml
 # Generate and assert the Build Notes group
@@ -219,50 +158,47 @@ A complete document-generation job interleaves FileAssert assertions with docume
   run: >
     dotnet pandoc
     --defaults docs/build_notes/definition.yaml
-    --metadata version="${{ inputs.version }}"
-    --output docs/build_notes/build_notes.html
+    --metadata version="$VERSION"
+    --output docs/build_notes/generated/build_notes.html
 
 - name: Generate Build Notes PDF with WeasyPrint
-  shell: bash
   run: >
     dotnet weasyprint --pdf-variant pdf/a-3u
-    docs/build_notes/build_notes.html
-    "docs/MyProject Build Notes.pdf"
+    docs/build_notes/generated/build_notes.html
+    "docs/generated/MyProject Build Notes.pdf"
 
 - name: Assert Build Notes Documents with FileAssert
-  shell: bash
   run: >
     dotnet fileassert
-    --tag build-notes
     --results artifacts/fileassert-build-notes.trx
+    build-notes
 
-# ... repeat for code-quality, code-review, design, user-guide ...
+# ... repeat for code-quality, code-review, design, verification, user-guide ...
 
-# FileAssert self-validation — after all OTS document groups are done
 - name: Run FileAssert self-validation
-  shell: bash
   run: >
-    dotnet fileassert
-    --validate
+    dotnet fileassert --validate
     --results artifacts/fileassert-self-validation.trx
 
-# Requirements and trace matrix — after all OTS evidence is in place
-- name: Run ReqStream
-  shell: bash
+- name: Generate Requirements Report, Justifications, and Trace Matrix
   run: >
     dotnet reqstream
     --requirements requirements.yaml
     --tests "artifacts/**/*.trx"
+    --report docs/requirements_doc/generated/requirements.md
+    --justifications docs/requirements_doc/generated/justifications.md
+    --matrix docs/requirements_report/generated/trace_matrix.md
     --enforce
 
-# Validate requirements documents — these run after ReqStream
+# ... generate the Requirements and Trace Matrix PDFs ...
+
 - name: Assert Requirements Documents with FileAssert
-  shell: bash
   run: >
     dotnet fileassert
-    --tag requirements
     --results artifacts/fileassert-requirements.trx
+    requirements
 ```
 
-See [PDF Document Generation](pdf-generation.md) for the full Pandoc and WeasyPrint pipeline that
-produces the documents FileAssert validates.
+See [PDF Document Generation](pdf-generation.md) for the Pandoc and WeasyPrint steps.
+
+[template-fileassert]: https://github.com/demaconsulting/TemplateDotNetTool/blob/main/.fileassert.yaml

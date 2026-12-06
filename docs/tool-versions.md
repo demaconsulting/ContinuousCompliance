@@ -1,12 +1,11 @@
 # Tool Version Capture
 
-Knowing exactly which tool versions were used to produce a build is essential for reproducibility,
-auditability, and debugging. When a defect is found in a release, the first question is always: "What
-tools built it?" When a build fails intermittently, the answer is often a tool version difference between
-environments.
+Every release should say exactly which tool versions built it, job by job, so the build can be reproduced and a
+difference between environments can be spotted. [VersionMark](https://github.com/demaconsulting/VersionMark) captures
+the versions in each CI job and publishes them into the Build Notes of every release.
 
-[DemaConsulting.VersionMark](https://github.com/demaconsulting/VersionMark) solves this by capturing and
-publishing tool version information automatically in every CI/CD run.
+When a defect is found in a release, the first question is often "What tools built it?" When a build fails only on one
+runner, the answer is often a tool version difference between environments.
 
 ## How It Works
 
@@ -29,7 +28,7 @@ consolidated into a single markdown versions report:
 ```bash
 dotnet versionmark \
   --publish \
-  --report docs/build_notes/versions.md \
+  --report docs/build_notes/generated/versions.md \
   --report-depth 1 \
   -- "artifacts/**/versionmark-*.json"
 ```
@@ -58,7 +57,7 @@ tools:
 ```
 
 Platform-specific command overrides are supported for tools that behave differently across operating
-systems.
+systems. `lint.ps1` runs `dotnet versionmark --lint` to check the file on every change.
 
 ## Output
 
@@ -70,7 +69,7 @@ The published versions report is included in the **Build Notes** PDF for every r
 - **dotnet**: 10.0.100
 - **git**: 2.43.0 (build-ubuntu)
 - **git**: 2.44.0 (build-windows)
-- **textlint**: 0.1.0-beta.6
+- **textlint**: 1.2.0
 ```
 
 When a tool has the same version across all jobs it is listed once. When versions differ, each version

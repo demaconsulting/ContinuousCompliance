@@ -1,91 +1,77 @@
-# Self-Validation
+# Self-Validation and OTS Evidence
 
-Each DEMA Consulting tool includes a built-in `--validate` command that runs self-validation tests
-without requiring external services, live servers, or real repositories. Self-validation serves two
-distinct purposes:
+Every tool in the pipeline is itself off-the-shelf (OTS) software, so a release must also show that each tool worked
+in the environment that built it. DEMA projects collect that evidence in the same CI run as everything else, by one
+of three routes: the tool validates itself, FileAssert checks what the tool produced, or the project's own tests
+exercise it. ReqStream then treats the results like any other test evidence.
 
-1. **Verification** — Confirms that the installed version of the tool functions correctly in the
-   target environment. This is particularly valuable for integration testing across multiple operating
-   systems and .NET runtime versions.
+## Three Routes to Evidence
 
-2. **Test Evidence** — Produces TRX or JUnit test result files that
-   [ReqStream](requirements.md) uses as test coverage evidence for the tool's own requirements.
+Each OTS item is proven by whichever route fits it.
 
-This creates a self-consistent compliance loop: the tools that implement Continuous Compliance are
-themselves validated using the same Continuous Compliance infrastructure.
+- **Self-validation**: the tool runs built-in tests with `--validate` and writes a TRX or JUnit file with
+  `--results`. Used for every DEMA tool in the pipeline.
+- **Output assertions**: [FileAssert](file-assertions.md) checks the files the tool produced and writes a TRX file.
+  Used for Pandoc, WeasyPrint, and SonarScanner.
+- **Project tests**: the project's own tests exercise the item, and their results are the evidence. Used for test
+  frameworks (xUnit) and runtime libraries.
 
-## Self-Validation Commands
+The results are linked to the OTS requirements in `docs/reqstream/ots/`, and each OTS requirement is a child of a
+quality requirement; see [Requirements Enforcement](requirements.md).
 
-| Tool | Command |
-| :--- | :------ |
-| [VersionMark](https://github.com/demaconsulting/VersionMark) | `dotnet versionmark --validate --results results.trx` |
-| [SonarMark](https://github.com/demaconsulting/SonarMark) | `dotnet sonarmark --validate --results results.trx` |
-| [SarifMark](https://github.com/demaconsulting/SarifMark) | `dotnet sarifmark --validate --results results.trx` |
-| [ReqStream](https://github.com/demaconsulting/ReqStream) | `dotnet reqstream --validate --results results.trx` |
-| [ReviewMark](https://github.com/demaconsulting/ReviewMark) | `dotnet reviewmark --validate --results results.trx` |
-| [BuildMark](https://github.com/demaconsulting/BuildMark) | `dotnet buildmark --validate --results results.trx` |
-| [FileAssert](https://github.com/demaconsulting/FileAssert) | `dotnet fileassert --validate --results results.trx` |
+## Self-Validation
 
-## CI/CD Integration
+Each DEMA tool includes a built-in `--validate` command that runs self-validation tests without external services,
+live servers, or real repositories. Self-validation serves two purposes:
 
-Self-validation runs at two points in the pipeline:
+1. **Verification**: it confirms that the installed version of the tool works in the target environment.
+2. **Test evidence**: its TRX or JUnit results prove the tool's OTS requirements in the trace matrix.
 
-### During the Build Job
+This makes the approach self-consistent: the tools that check the evidence are proven by the same mechanism.
 
-The tool under test is not yet available, so the pipeline validates the tooling dependencies instead.
-VersionMark self-validation typically runs here:
+### Where Each Tool Validates
 
-```yaml
-- name: Run VersionMark self-validation
-  run: dotnet versionmark --validate --results artifacts/versionmark-self-validation-${{ matrix.os }}.trx
-```
+The template pipeline runs self-validation next to the step that depends on the tool, so the evidence and its use sit
+together.
 
-### During Integration Testing
+Every tool uses the same command, `dotnet <tool> --validate --results <file>`.
 
-After the tool is built and packaged, it is installed from the NuGet package and self-validated across
-a matrix of operating systems and .NET runtime versions:
+| Tool | Job |
+| :--- | :--- |
+| [VersionMark][versionmark] | Quality checks, build, and build documents |
+| [YamlLint][yamllint], [TextLint][textlint], [LintMark][lintmark] | Quality checks |
+| [CanvasNet][canvasnet] | Build documents, before the first document |
+| [BuildMark][buildmark] | Build documents, with the build notes |
+| [SarifMark][sarifmark], [SonarMark][sonarmark] | Build documents, with the code-quality report |
+| [ReviewMark][reviewmark] | Build documents, with the review plan and report |
+| [SysML2Tools][sysml2tools] | Build documents, with the design |
+| [FileAssert][fileassert] | Build documents, after the last document group |
+| [ReqStream][reqstream] | Build documents, just before tracing |
+
+Other DEMA tools, such as ApiMark, DocDown, DictionaryMark, Ste100Mark, SpdxTool, and VHDLTest, have the same
+command for projects that use them.
+
+### The Product's Own Self-Validation
+
+DEMA tools ship the same capability to their users. After the build job packs a tool, the integration-test job
+installs the package on each supported operating system and .NET runtime and runs its `--validate`, producing one
+result file per combination:
 
 ```yaml
 - name: Run self-validation
-  run: |
-    templatetool --validate \
-      --results artifacts/validation-${{ matrix.os }}-dotnet${{ matrix.dotnet-version }}.trx
+  run: >
+    mytool --validate
+    --results artifacts/validation-${{ matrix.os }}-dotnet${{ matrix.dotnet-version }}.trx
 ```
 
-This produces one TRX file per OS/runtime combination, all of which are collected and fed into
-ReqStream in the document generation job.
+Users of the tool can run the same command in their own environment and keep the results as their own evidence.
 
-### During Document Generation
+### Self-Validation Output
 
-All remaining tool self-validations run in the document generation job to produce evidence for those
-tools' own requirements:
-
-```yaml
-- name: Run ReqStream self-validation
-  run: dotnet reqstream --validate --results artifacts/reqstream-self-validation.trx
-
-- name: Run ReviewMark self-validation
-  run: dotnet reviewmark --validate --results artifacts/reviewmark-self-validation.trx
-
-- name: Run BuildMark self-validation
-  run: dotnet buildmark --validate --results artifacts/buildmark-self-validation.trx
-
-- name: Run SarifMark self-validation
-  run: dotnet sarifmark --validate --results artifacts/sarifmark-self-validation.trx
-
-- name: Run SonarMark self-validation
-  run: dotnet sonarmark --validate --results artifacts/sonarmark-self-validation.trx
-
-- name: Run FileAssert self-validation
-  run: dotnet fileassert --validate --results artifacts/fileassert-self-validation.trx
-```
-
-## Self-Validation Output
-
-Running self-validation produces a summary report:
+Running self-validation prints a summary and exits non-zero if any test fails, so it can gate a pipeline:
 
 ```text
-# DEMA Consulting TemplateDotNetTool
+# DEMA Consulting MyTool
 
 | Information         | Value                              |
 | :------------------ | :--------------------------------- |
@@ -95,13 +81,47 @@ Running self-validation produces a summary report:
 | DotNet Runtime      | 10.0.0                             |
 | Time Stamp          | 2026-01-15 10:23:45 UTC            |
 
-✓ TemplateTool_VersionDisplay - Passed
-✓ TemplateTool_HelpDisplay - Passed
+✓ MyTool_VersionDisplay - Passed
+✓ MyTool_HelpDisplay - Passed
 
 Total Tests: 2
 Passed: 2
 Failed: 0
 ```
 
-The tool exits with code 0 on success and a non-zero code if any test fails, making it suitable for
-use as a pipeline gate.
+## Output Assertions
+
+Some tools have no self-validation, so their output is checked instead.
+
+- **Pandoc and WeasyPrint**: after each document group is generated, FileAssert checks the HTML and the PDF (title,
+  metadata, page count, expected text). Seven documents are checked this way before ReqStream runs, so both tools are
+  well proven by the time the trace matrix is built.
+- **SonarScanner**: after the analysis is uploaded, FileAssert checks that SonarScanner wrote its `report-task.txt`
+  naming the submitted analysis task.
+
+See [File Assertions](file-assertions.md) for the configuration and the ordering rules.
+
+## Project Tests
+
+Test frameworks and runtime libraries are proven by the project's own test results: a passing test run shows that
+xUnit executed and reported the tests, and tests that exercise a library show that it provides what the project
+needs.
+
+## Documenting OTS Evidence
+
+Each OTS item has a page under `docs/design/ots/` (why it is used and how it is integrated) and under
+`docs/verification/ots/` (which evidence proves it). See
+[Design and Verification Documentation](design.md).
+
+[buildmark]: https://github.com/demaconsulting/BuildMark
+[canvasnet]: https://github.com/demaconsulting/CanvasNet
+[fileassert]: https://github.com/demaconsulting/FileAssert
+[lintmark]: https://github.com/demaconsulting/LintMark
+[reqstream]: https://github.com/demaconsulting/ReqStream
+[reviewmark]: https://github.com/demaconsulting/ReviewMark
+[sarifmark]: https://github.com/demaconsulting/SarifMark
+[sonarmark]: https://github.com/demaconsulting/SonarMark
+[sysml2tools]: https://github.com/demaconsulting/SysML2Tools
+[textlint]: https://github.com/demaconsulting/TextLint
+[versionmark]: https://github.com/demaconsulting/VersionMark
+[yamllint]: https://github.com/demaconsulting/YamlLint
