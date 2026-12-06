@@ -44,11 +44,24 @@ enableGlobDot: true
 
 # Project-specific technical terms and tool names
 words:
+  - ACCESSTOKEN
+  - CODEDOC
   - Dema
   - demaconsulting
+  - DocuSeal
+  - fileshare
   - lintmark
+  - mytool
+  - REQDOC
+  - REQIMP
+  - REQTEST
+  - SARIF
+  - slnx
+  - sonarscanner
+  - Structurizr
   - thirdparty
   - venv
+  - Visio
 
 # Exclude common build artifacts, dependencies, and vendored third-party code
 ignorePaths:

@@ -1,238 +1,122 @@
-# AI Coding Agents and Continuous Compliance
+# AI Coding Agents
 
-## The Challenge: Agents Without Constraints
+DEMA repositories are built to be worked on by AI coding agents as well as people. Each repository carries short,
+machine-readable instructions (`AGENTS.md`), role definitions for specialized agents, detailed standards that agents
+load only when their task needs them, and skills for tools agents use often. All of it comes from one shared source,
+the [Agents](https://github.com/demaconsulting/Agents) repository, so every repository improves at the same time.
 
-AI coding agents left to their own devices tend to "vibe-code" — implementing what they think
-is wanted based on the immediate prompt, without considering the broader system they are
-working within. An unconstrained agent rarely asks:
+*The tool-independent idea: [Agent-Assisted Development](concepts/agent-assisted-development.md).*
 
-- Does this feature have a documented requirement?
-- Are all existing requirements still linked to passing tests?
-- Does the new code meet the project's formatting and style rules?
-- Does the changed file need a formal review record?
+## The Challenge
 
-Without this context, the agent will often produce something that works in isolation but
-fails the project's compliance gates. The result is a CI failure loop: add a requirement
-entry after a ReqStream enforcement failure, fix linting errors after a LintMark failure,
-adjust code style after a formatter check failure — each cycle costing another pipeline run
-and more agent turns.
+Agents left to themselves implement what the prompt asks without regard to the project's gates. They rarely ask:
 
-## The Context Problem
+- Does this feature have a requirement, and is the requirement linked to a passing test?
+- Do the design and verification documents still match the code?
+- Does the change pass the project's lint and formatting rules?
+- Which review-sets does the change make stale?
 
-The obvious solution — "just give the agent the whole repository" — does not scale. A
-typical software project contains hundreds of source files, multiple documentation
-directories, configuration files, test suites, and generated artifacts. Loading everything
-floods the agent's context window with information irrelevant to the current task, crowding
-out the content the agent actually needs to reason well.
+The result is a CI failure loop: add a requirement after ReqStream fails, fix formatting after LintMark fails, and so
+on, each cycle costing a pipeline run. Giving the agent the whole repository does not help either: it floods the
+context with material irrelevant to the task.
 
-What agents need is **targeted, structured context**: enough information to understand the
-project's standards and their current task, without drowning in the rest of the codebase.
+## What a Repository Provides
 
-## How Continuous Compliance Helps
+A DEMA repository gives agents targeted, layered context. An agent loads the general layers first and the specific
+ones only when its task needs them.
 
-Continuous Compliance projects provide that targeted context through a set of machine-readable
-files — each covering one layer of the project — that an agent can load selectively. Together
-they build a complete picture of the project from general to specific, but an agent only needs
-to load the layers relevant to its task:
+1. **Entry point** (`AGENTS.md`): the project overview, the key files, which standards to load for which work, which
+   agent to delegate to, and how to validate.
+2. **Structure** (`docs/sysml2/`, `docs/design/introduction.md`): what the software items are and where each item's
+   files live.
+3. **Standards** (`.github/standards/*.md`): detailed rules for code, tests, requirements, design and verification
+   documents, reviews, the model, diagrams, and project scripts.
+4. **Roles** (`.github/agents/*.agent.md`): instructions for each specialized agent.
+5. **Skills** (`.github/skills/*/SKILL.md`): how to draw diagrams with CanvasNet, read PDF and Office files with
+   DocDown, and query the SysML2 model.
+6. **Compliance configuration** (`requirements.yaml`, `.reviewmark.yaml`, lint configuration): what must be proven,
+   what must be reviewed, and how files must be formatted.
+7. **Tools** (`dotnet <tool> help <topic>`, `pwsh ./<script> -Help`): the exact options of each tool and script, from
+   the tool itself.
 
-+----------------------+-----------------------------------------------+----------------------------------------------+
-| Layer                | File(s)                                       | What It Tells an Agent                       |
-+======================+===============================================+==============================================+
-| **Requirements**     | `requirements.yaml`                           | What the software must do; which tests       |
-|                      |                                               | prove it                                     |
-+----------------------+-----------------------------------------------+----------------------------------------------+
-| **Review coverage**  | `.reviewmark.yaml`                            | Which files need formal review; how they     |
-|                      |                                               | are grouped                                  |
-+----------------------+-----------------------------------------------+----------------------------------------------+
-| **Code quality**     | `.editorconfig`, `.textlint.yaml`,            | How code and documentation must be           |
-|                      | `.lintmark.yaml`, `.yamllint.yaml`            | formatted                                    |
-+----------------------+-----------------------------------------------+----------------------------------------------+
-| **Domain standards** | `.github/standards/*.md`                      | Detailed language, testing, requirements,    |
-|                      |                                               | and documentation standards for specific     |
-|                      |                                               | domains; loaded selectively by agents        |
-+----------------------+-----------------------------------------------+----------------------------------------------+
-| **Build and test**   | `AGENTS.md`                                   | How to build, test, and lint locally;        |
-|                      |                                               | where everything lives; which agent to       |
-|                      |                                               | delegate to for specific tasks               |
-+----------------------+-----------------------------------------------+----------------------------------------------+
+### AGENTS.md
 
-An agent implementing a new feature needs the requirements layer and the build layer. An agent
-performing a code review needs the review-coverage layer and the requirements layer. An agent
-fixing a documentation spelling error needs only the code-quality layer. None of them needs
-to read the whole repository.
+`AGENTS.md` at the repository root is the agent's quick-reference card. Its first section is the project overview
+(name, tagline, languages, packages, test and naming conventions), which each repository fills in. The rest is shared:
 
-This is the core benefit of Continuous Compliance for agentic development: **the project
-documents its own standards in a form that machines can read, so agents can load exactly what
-they need, when they need it.**
+- **Standards application**: a matrix of which standards to read for which kind of work, for example
+  `coding-principles.md` and `csharp-language.md` for C# code, or `requirements-principles.md`, `software-items.md`,
+  and `reqstream-usage.md` for requirements.
+- **Delegation**: which agent to call for which task.
+- **Reporting**: every specialized agent writes a report to `.agent-logs/{agent}-{subject}-{id}.md` that starts with
+  `**Result**: SUCCEEDED`, `FAILED`, or `INCOMPLETE`.
+- **Efficient validation**: use the scoped `-Changed` runs of `fix.ps1`, `lint.ps1`, and `build.ps1` while
+  iterating, and the full `-All` gates once before handing back.
+- **Scope discipline**: change only the files the task needs; report, do not fix, unrelated problems.
 
-## AGENTS.md — The Entry Point
+### Agent Roles
 
-`AGENTS.md` at the repository root is the primary entry point for any agent working on the
-project. It is a compact quick-reference card — a map to the project's standards — covering
-the essential information an agent needs to orient itself before starting work:
+Each role has an instruction file in `.github/agents/`:
 
-- **Key compliance files** — where to find `requirements.yaml`, `.reviewmark.yaml`, and linting configs
-- **Standards application** — which `.github/standards/` files to load for each type of work
-- **Delegation guidelines** — which specialized agent to call for different task types
-- **Requirements rules** — all requirements must be linked to tests; enforced in CI
-- **Test source filters** — platform- and runtime-specific test evidence requirements
-- **Test naming conventions** — patterns that make tests linkable to requirements
-- **Code style** — formatting rules, documentation conventions, naming patterns
-- **Build and test commands** — how to build, test, and lint locally
+| Agent | Purpose |
+| :--- | :--- |
+| `developer` | General development of code, documentation, and requirements, applying the right standards |
+| `implementation` | Runs a change through planning, development, and quality, retrying on failed gates |
+| `planning` | Produces a verified implementation plan, including the companion artifacts |
+| `quality` | Grades completed work against the standards and Continuous Compliance practices |
+| `formal-review` | Performs a formal review of one review-set against the review checklist |
+| `lint-fix` | Loops `lint.ps1 -All` and fixes every issue before a pull request |
+| `orchestrator` | A long-lived coordinator that delegates all work to sub-agents to preserve its own context |
+| `software-architect` | Interviews the user to design a software architecture |
+| `template-sync` | Audits or synchronizes a repository against the reference template |
 
-An agent that reads `AGENTS.md` at the start of every session has an immediate, accurate
-picture of the project's structure and standards, without needing to discover them through
-trial and error or CI failure.
+### Standards
 
-**Example `AGENTS.md` structure:**
+The standards in `.github/standards/` hold the full detail that `AGENTS.md` only summarizes: one file per domain,
+such as `testing-principles.md`, `software-items.md`, `design-documentation.md`, `verification-documentation.md`,
+`reviewmark-usage.md`, `sysml2-modeling.md`, and `project-scripts.md`. Because they live in the repository, the project
+explains itself: no external configuration or training is needed.
 
-```markdown
-# Agent Quick Reference
+### Self-Describing Tools
 
-## Standards Application (ALL Agents Must Follow)
+Most DEMA tools serve help topics with runnable examples (`dotnet reqstream help`, `dotnet canvasnet help pandoc`),
+many with JSON output for agents, and every project script prints its switches with `-Help`. `AGENTS.md` tells agents
+to ask the tool before reading its source or guessing.
 
-Before performing any work, read the relevant standards from `.github/standards/`:
+## Getting and Updating the Files
 
-- **`language.md`** — For code development (naming, style, documentation conventions)
-- **`testing.md`** — For test development (patterns, naming, anti-patterns)
-- **`reqstream-usage.md`** — For requirements management (traceability, IDs, source filters)
-- **`reviewmark-usage.md`** — For file review management (review-sets, patterns, enforcement)
+The shared files are released together:
 
-Load only the standards relevant to your task scope.
+1. Download the latest [Agents release](https://github.com/demaconsulting/Agents/releases) zip and extract it into
+   the repository root. It contains `AGENTS.md`, `.github/agents/`, `.github/standards/`, `.github/skills/`, and
+   `scripts/ProjectScripts.psm1`.
+2. On first use, fill in the project overview in `AGENTS.md`.
+3. Commit the files. Never edit `scripts/ProjectScripts.psm1` or the shared standards locally; improve them in the
+   Agents repository and extract the next release.
 
-## Agent Delegation Guidelines
+The `template-sync` agent compares a repository with the Agents [`template` branch][template] and reports or fixes
+differences in layout and starter files.
 
-The default agent should handle simple tasks directly.
-Delegate to specialized agents for specific scenarios:
+## Formal Reviews with Agents
 
-- **Simple fixes, small features** → Call the developer agent
-- **Formal feature implementation** → Call the implementation agent
-- **Quality validation, compliance checks, and test/lint/format readiness** → Call the quality agent
-- **Formal code reviews** → Call the code-review agent
+The `formal-review` agent prepares a review that a person then signs. For one review-set it:
 
-## Key Compliance Files
+1. downloads the [review checklist](review-template/review-template.md) from its stable URL, and stops if the
+   download fails;
+2. runs `dotnet reviewmark --elaborate <review-set>` to get the file list, context files, and fingerprint;
+3. reads the context files first, then reviews the listed files as a whole, checking them against each other and
+   against the checklist;
+4. saves the completed checklist to `.agent-logs/reviews/review-report-<review-set>.md` and writes its report.
 
-- `requirements.yaml` — all project requirements (ALL must be linked to passing tests)
-- `.reviewmark.yaml` — files requiring formal review and named review-set groupings
-- `.textlint.yaml`, `.lintmark.yaml`, `.yamllint.yaml` — linting configuration
-- `.editorconfig` — code formatting rules
-
-## Requirements Rules
-
-- ALL requirements MUST be linked to tests (enforced via `dotnet reqstream --enforce`)
-- When adding features: add a requirement entry and link to at least one test
-- When writing tests: name them so they can be linked in `requirements.yaml`
-
-## Test Source Filters
-
-- `windows@TestName` - proves the test passed on a Windows platform
-- `ubuntu@TestName` - proves the test passed on a Linux platform
-
-## Code Style
-
-- XML Docs on ALL members
-- File-scoped namespaces only
-- Use interpolated strings ($"") for clarity
-
-## Build and Test
-
-dotnet build --configuration Release
-dotnet test --configuration Release
-./fix.ps1 -Changed
-./lint.ps1 -All
-```
-
-## Agent Guidance Files
-
-For larger or more complex projects, a single `AGENTS.md` may not be enough. Projects can
-provide additional layers of guidance through role files and standards files:
-
-### Specialized Role Files
-
-Projects that use specialized agent roles place an instruction file for each role in
-`.github/agents/`. These files define the role's responsibilities, when to invoke it, what
-it owns, and which other agents it defers to. This allows different agents to load only the
-guidance relevant to their role, keeping each agent's context focused.
-
-Role files use the `{role}.agent.md` naming convention and the GitHub Copilot agent
-front-matter format:
-
-```markdown
----
-name: developer
-description: >
-  General-purpose software development agent that applies appropriate standards
-  based on the work being performed.
-user-invocable: true
----
-
-# Developer Agent
-
-...
-```
-
-### Standards Files
-
-Projects place domain-specific standards in `.github/standards/`. Each file covers one
-technical domain — language conventions, testing practices, requirements management,
-design documentation, and so on. Unlike the compact quick-reference in `AGENTS.md`, these
-files contain the full detail agents need to produce compliant output in complex situations.
-
-`AGENTS.md` lists the standards files available and instructs all agents to read the
-relevant ones before starting work. Agents load only the standards applicable to their
-task, keeping their context focused.
-
-By placing these files in the repository alongside the code they govern, projects make their
-standards self-documenting: an agent working on requirements loads `reqstream-usage.md`; an
-agent performing a review loads `reviewmark-usage.md`. No external configuration or
-pre-training is required — the project explains itself.
+It records findings only and never changes code. Because review-sets group the requirements, design, verification
+design, source, and tests of one item, the agent sees the whole chain of evidence at once and can find requirements
+without tests, documents that no longer match the code, or behavior that contradicts a requirement. See
+[File Reviews](file-reviews.md).
 
 ## Agent Report Files
 
-When agents need to communicate intermediate results or hand off work between roles, they
-write report files to a dedicated folder. Projects using agentic workflows typically use
-a `.agent-logs/` folder that is excluded from source control and linting:
+Agents write their reports and hand-over notes to `.agent-logs/`, which is excluded from Git, Markdown linting, and
+spell checking, so agent output never pollutes the history or the lint results. Formal review checklists go to
+`.agent-logs/reviews/`.
 
-- **Location**: `.agent-logs/[agent-name]-[subject]-[unique-id].md`
-- **Purpose**: Records work performed, decisions made, and follow-up items; also used for
-  temporary inter-agent communication
-- **Exclusions**: The `.agent-logs/` folder is excluded from:
-  - Git tracking (via `.gitignore`)
-  - Markdown linting
-  - Spell checking
-
-This prevents agent-generated log files from polluting the project history or triggering
-false linting failures.
-
-## ReviewMark and AI-Assisted Reviews
-
-Beyond its role in CI/CD enforcement, ReviewMark's review-set grouping is directly useful for
-AI-assisted reviews. When an AI agent is asked to review a feature or subsystem, directing it
-to the corresponding review-set in `.reviewmark.yaml` gives it a precise, pre-defined scope
-that groups all relevant files together.
-
-A well-designed review-set contains all the files that belong together conceptually:
-requirements documents, design documents, source code, and tests that collectively form a
-coherent unit of functionality. An agent that reviews all files in a review-set at once can
-reason across the full chain of evidence:
-
-- **Requirements** — what the code must do and why
-- **Design documents** — how the code is structured and the rationale behind key decisions
-- **Source code** — what the code actually does
-- **Tests** — which behaviors are verified and how
-
-This context-aware grouping enables agents to identify:
-
-- **Requirements gaps** — behaviors required but not implemented or not tested
-- **Documentation drift** — design documents that no longer reflect the implementation
-- **Coverage gaps** — code paths not covered by any test
-- **Consistency issues** — discrepancies between stated requirements and actual behavior
-
-Without ReviewMark's explicit groupings, an agent asked to "review the authentication module"
-must guess which files are relevant, often missing files or including unrelated ones. With
-ReviewMark, the scope is authoritative and machine-readable — the agent loads exactly the
-right files, every time.
-
-See [File Reviews](file-reviews.md#ai-assisted-reviews) for guidance on designing review-sets
-that maximize the usefulness of AI-assisted reviews.
-
+[template]: https://github.com/demaconsulting/Agents/tree/template

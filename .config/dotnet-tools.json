@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "isRoot": true,
+  "tools": {
+    "demaconsulting.textlint.tool": {
+      "version": "0.1.0-beta.7",
+      "commands": [
+        "textlint"
+      ],
+      "rollForward": false
+    },
+    "demaconsulting.lintmark": {
+      "version": "0.1.0-beta.5",
+      "commands": [
+        "lintmark"
+      ],
+      "rollForward": false
+    },
+    "demaconsulting.yamllint.tool": {
+      "version": "0.1.0-beta.4",
+      "commands": [
+        "yamllint"
+      ],
+      "rollForward": false
+    }
+  }
+}

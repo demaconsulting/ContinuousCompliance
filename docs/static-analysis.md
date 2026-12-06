@@ -1,19 +1,22 @@
 # Static Analysis
 
-Static analysis catches code quality and security issues before they reach production. DEMA Consulting
-projects use two complementary analysis approaches — SonarQube/SonarCloud for continuous quality metrics,
-and CodeQL for deep security and correctness analysis — producing a combined code quality report with
-every release.
+Static analysis finds code-quality and security problems without running the code. DEMA projects use two complementary
+analyses on every build, SonarCloud for continuous quality metrics and CodeQL for deep security and correctness
+checks, and turn both results into one Code Quality document with every release.
+[SonarMark](https://github.com/demaconsulting/SonarMark) and [SarifMark](https://github.com/demaconsulting/SarifMark)
+do the reporting.
+
+*The tool-independent idea: [The Evidence Model](concepts/evidence-model.md#supporting-evidence).*
 
 ## SonarQube / SonarCloud
 
-[DemaConsulting.SonarMark](https://github.com/demaconsulting/SonarMark) generates markdown reports from
-SonarQube or SonarCloud analysis results. It fetches quality gate status, issues, and security hot-spots
-directly from the SonarQube/SonarCloud REST API.
+SonarScanner analyzes the build and its test coverage and uploads the results to SonarCloud (or a SonarQube server).
+SonarMark then fetches the quality gate status, issues, and security hot spots from the server's API and writes them as
+Markdown.
 
-### How It Works
+### How the SonarCloud Analysis Works
 
-SonarScanner is run as part of the standard build job, wrapping the dotnet build and test steps:
+SonarScanner wraps the build and test steps of the build job:
 
 ```bash
 # Start analysis
@@ -22,45 +25,44 @@ dotnet dotnet-sonarscanner begin \
   /o:"my-org" \
   /d:sonar.token="$SONAR_TOKEN" \
   /d:sonar.host.url="https://sonarcloud.io" \
-  /d:sonar.cs.opencover.reportsPaths=**/*.opencover.xml \
+  /d:sonar.cs.opencover.reportsPaths=**/coverage.opencover.*.xml \
   /d:sonar.scanner.scanAll=false
 
-# Build and test (with coverage)
-dotnet build --configuration Release
-dotnet test --collect "XPlat Code Coverage;Format=opencover"
+# Build and test with coverage (Microsoft.Testing.Platform)
+dotnet build --no-restore --configuration Release
+dotnet test --no-build --configuration Release \
+  --coverlet --coverlet-output-format opencover \
+  --report-trx --report-trx-filename "$OS_{asm}_{tfm}_{arch}.trx" \
+  --results-directory artifacts
 
-# End analysis and upload results to SonarCloud
+# End analysis and upload the results
 dotnet dotnet-sonarscanner end /d:sonar.token="$SONAR_TOKEN"
 ```
 
-After the analysis is uploaded, SonarMark retrieves the results and generates a markdown report:
+The same test run writes the TRX files that ReqStream later uses as requirement evidence. SonarScanner has no
+self-validation, so FileAssert checks that the `end` step wrote its `report-task.txt` (see
+[Self-Validation and OTS Evidence](self-validation.md)).
+
+In the build-documents job, SonarMark writes the report:
 
 ```bash
 dotnet sonarmark \
   --server https://sonarcloud.io \
   --project-key my-org_my-project \
-  --branch main \
+  --branch "$BRANCH" \
   --token "$SONAR_TOKEN" \
-  --report docs/quality/sonar-quality.md \
+  --report docs/code_quality/generated/sonar-quality.md \
   --depth 1
 ```
 
-### Enforcement
+### Enforcing the Quality Gate
 
-The `--enforce` flag causes the pipeline to fail if the SonarQube quality gates are not passed:
+Adding `--enforce` makes SonarMark fail the build when the quality gate fails. Following the "green first" rule, turn
+it on once the existing findings are resolved; until then the report still records the gate status in every release.
 
-```bash
-dotnet sonarmark \
-  --server https://sonarcloud.io \
-  --project-key my-org_my-project \
-  --token "$SONAR_TOKEN" \
-  --enforce
-```
+### SonarMark Self-Validation
 
-### Self-Validation
-
-SonarMark includes built-in self-validation tests that verify its functionality using mock data without
-requiring a live SonarQube server:
+SonarMark's self-validation uses mock data, so it needs no live server:
 
 ```bash
 dotnet sonarmark --validate --results artifacts/sonarmark-self-validation.trx
@@ -68,19 +70,19 @@ dotnet sonarmark --validate --results artifacts/sonarmark-self-validation.trx
 
 ## CodeQL
 
-[DemaConsulting.SarifMark](https://github.com/demaconsulting/SarifMark) processes SARIF (Static Analysis
-Results Interchange Format) files produced by CodeQL (and other static analysis tools) and converts
-them into human-readable markdown reports.
+CodeQL runs in its own job and writes its findings as a SARIF (Static Analysis Results Interchange Format) file.
+SarifMark turns any SARIF file into a Markdown report, so the same step works for other SARIF-producing analyzers.
 
-### How It Works
+### How the CodeQL Analysis Works
 
-CodeQL analysis runs as a dedicated pipeline job, separate from the main build:
+The CodeQL job builds the code under analysis and keeps the SARIF output as an artifact:
 
 ```yaml
 - name: Initialize CodeQL
   uses: github/codeql-action/init@v4
   with:
     languages: csharp
+    build-mode: manual
     queries: security-and-quality
 
 - name: Build
@@ -89,33 +91,31 @@ CodeQL analysis runs as a dedicated pipeline job, separate from the main build:
 - name: Perform CodeQL Analysis
   uses: github/codeql-action/analyze@v4
   with:
+    category: "/language:csharp"
     output: artifacts
     upload: false
 ```
 
-The SARIF output is then processed by SarifMark in the document generation job:
+In the build-documents job, SarifMark writes the report, leaving out findings in generated build output:
 
 ```bash
 dotnet sarifmark \
   --sarif artifacts/csharp.sarif \
-  --report docs/quality/codeql-quality.md \
+  --exclude "**/obj/**" \
+  --exclude "**/bin/**" \
+  --report docs/code_quality/generated/codeql-quality.md \
   --heading "My Project CodeQL Analysis" \
   --depth 1
 ```
 
-### Enforcement
+### Enforcing a Clean Analysis
 
-The `--enforce` flag causes the pipeline to fail if any issues are found in the SARIF output:
+Adding `--enforce` makes SarifMark fail the build when the SARIF file contains findings. As with SonarMark, turn it on
+once the existing findings are resolved.
 
-```bash
-dotnet sarifmark \
-  --sarif artifacts/csharp.sarif \
-  --enforce
-```
+### SarifMark Self-Validation
 
-### Self-Validation
-
-SarifMark includes built-in self-validation tests using mock SARIF data:
+SarifMark's self-validation uses mock SARIF data:
 
 ```bash
 dotnet sarifmark --validate --results artifacts/sarifmark-self-validation.trx
@@ -123,5 +123,5 @@ dotnet sarifmark --validate --results artifacts/sarifmark-self-validation.trx
 
 ## Combined Code Quality Report
 
-The SonarMark and SarifMark outputs are combined using Pandoc into a single Code Quality PDF document
-published with every release. See [PDF Document Generation](pdf-generation.md) for details.
+Pandoc binds the SonarMark and SarifMark reports into one Code Quality PDF, published with every release. See
+[PDF Document Generation](pdf-generation.md).

@@ -1,227 +1,195 @@
 # Requirements Enforcement
 
-Requirements enforcement ensures that every stated requirement for a project is covered by at least one
-passing test. This closes the loop between "what the software must do" and "proof that it does it" —
-the foundation of any compliance regime.
+Requirements enforcement makes sure every stated requirement is proven by at least one passing test, on every build.
+It closes the loop between "what the software must do" and "proof that it does it", which is the foundation of any
+compliance regime. [ReqStream](https://github.com/demaconsulting/ReqStream) does this for DEMA projects: it reads
+requirements from YAML files, links them to test results, fails the build when any requirement is unproven, and
+writes the requirements document and trace matrix.
 
-[DemaConsulting.ReqStream](https://github.com/demaconsulting/ReqStream) manages requirements defined in
-YAML files, validates test coverage, and generates requirements documentation, justifications, and a
-trace matrix.
+*The tool-independent idea: [The Evidence Model](concepts/evidence-model.md).*
 
-## Template Files
+## How It Works
 
-The `templates/reqstream` folder provides ready-to-use template files for a new project:
+ReqStream joins two inputs and produces three documents.
 
-- [`.config/dotnet-tools.json`][reqstream-dotnet-tools] — registers the `dotnet reqstream` tool via
-  .NET local tool manifest
-- [`requirements.yaml`][reqstream-root] — root requirements file that includes all files from
-  `docs/reqstream/`
-- [`docs/reqstream/system-example.yaml`][reqstream-system-example] — example software system
-  requirements
-- [`docs/reqstream/subsystem-example.yaml`][reqstream-subsystem-example] — example software subsystem
-  requirements
-- [`docs/reqstream/unit-example.yaml`][reqstream-unit-example] — example software unit requirements
-- [`docs/reqstream/ots-example.yaml`][reqstream-ots-example] — example OTS (off-the-shelf) software
-  requirements
+- **Inputs**: the requirement YAML files (starting at `requirements.yaml`) and every TRX or JUnit test-result file
+  the pipeline collected.
+- **Check**: each requirement must have at least one passing test, directly or through its child requirements, and
+  must trace back to a root requirement.
+- **Outputs**: a requirements report, a justifications report, and a trace matrix (Markdown, later rendered to PDF).
 
-[reqstream-dotnet-tools]: https://github.com/demaconsulting/ContinuousCompliance/blob/main/templates/reqstream/.config/dotnet-tools.json
-[reqstream-root]: https://github.com/demaconsulting/ContinuousCompliance/blob/main/templates/reqstream/requirements.yaml
-[reqstream-system-example]: https://github.com/demaconsulting/ContinuousCompliance/blob/main/templates/reqstream/docs/reqstream/system-example.yaml
-[reqstream-subsystem-example]: https://github.com/demaconsulting/ContinuousCompliance/blob/main/templates/reqstream/docs/reqstream/subsystem-example.yaml
-[reqstream-unit-example]: https://github.com/demaconsulting/ContinuousCompliance/blob/main/templates/reqstream/docs/reqstream/unit-example.yaml
-[reqstream-ots-example]: https://github.com/demaconsulting/ContinuousCompliance/blob/main/templates/reqstream/docs/reqstream/ots-example.yaml
+With `--enforce`, an unproven or orphaned requirement fails the build.
 
-The recommended approach is to keep a separate requirements YAML file per software system, subsystem,
-unit, or OTS component under `docs/reqstream/`, and list them in `requirements.yaml` using the
-`includes` field. A consistent naming convention makes the scope of each file immediately clear:
+## Requirement Files
+
+Requirements live in one YAML file per software item under `docs/reqstream/`, at paths that mirror the design and
+source trees. The root `requirements.yaml` only names the root tags and includes the other files.
 
 ```text
+requirements.yaml                         # root-tags and includes only
 docs/reqstream/
-  {project}-system.yaml         # System-level requirements
-  subsystem-{name}.yaml         # Subsystem requirements
-  unit-{name}.yaml              # Software unit (class-level) requirements
-  ots-{component}.yaml          # OTS software item requirements
+  quality.yaml                            # repository quality outcomes (root, tag: quality)
+  {system-name}.yaml                      # system requirements (root, tag: system)
+  {system-name}/
+    platform-requirements.yaml            # supported operating systems and runtimes
+    {subsystem-name}.yaml                 # subsystem requirements
+    {subsystem-name}/{unit-name}.yaml     # unit requirements (subsystems nest to any depth)
+  ots/
+    {ots-name}.yaml                       # runtime OTS items (libraries the product ships with)
+    tools/{tool-name}.yaml                # OTS tools (build, test, analysis, documentation)
+  shared/{package-name}.yaml              # packages built by another repository of the organization
 ```
 
-This keeps each file focused on one component and makes reviews easier.
+The Agents [reference template][template-reqstream] has a starter file for each kind, and
+[TemplateDotNetTool][template-tool-reqstream] shows a complete working set.
 
-## Requirement Classes
+## Requirement Levels
 
-Requirements fall into four classes based on the component they describe:
+Requirements are written at the level of the software item they describe.
 
-### Software System Requirements
+### System Requirements
 
-System requirements describe the complete deliverable product from the perspective of its external
-users and interfaces. They capture what the system as a whole must do — its observable behaviors,
-qualities, and constraints — without specifying how any individual subsystem or unit implements
-them. System requirements are satisfied when end-to-end or integration tests demonstrate that the
-product meets its stated obligations.
+System requirements describe the complete product from the point of view of its users and external interfaces:
+observable behavior, qualities, and constraints. They are tagged `system`, are roots of the requirement tree, and are
+proven by end-to-end or integration tests.
 
-The recommended approach is to keep system-level requirements in a dedicated file (e.g.,
-`docs/reqstream/{project}-system.yaml`) separate from subsystem and unit requirements.
+### Subsystem Requirements
 
-### Software Subsystem Requirements
+Subsystem requirements describe the externally visible behavior of a major component, without saying how it is
+built. They are children of system requirements and are proven by subsystem tests.
 
-Subsystem requirements describe the externally visible behavior of a component — what it does from
-the perspective of its callers, without specifying how it is implemented internally. A subsystem is
-typically a module, service, or library boundary. Subsystem requirements are satisfied when the
-component's observable behavior matches the stated requirement, as demonstrated by passing tests.
+### Unit Requirements
 
-### Software Unit Requirements
+Unit requirements describe the precise behavior of the smallest independently testable piece, typically a class.
+They are children of subsystem (or system) requirements and are proven by unit tests.
 
-Unit requirements describe precise, implementation-level behavior of the smallest independently
-testable components — typically a class or method. Unit requirements are verified by unit tests that
-exercise the component in isolation.
+### OTS Requirements
 
-### OTS (Off-the-Shelf) Software Requirements
+OTS requirements state what the project needs from third-party software: libraries the product ships with, and
+tools that build, test, analyze, or document it. They make each dependency explicit, so it can be reviewed and
+replaced. They are proven by the tool's self-validation, by checks on its output, or by project tests; see
+[Self-Validation and OTS Evidence](self-validation.md).
 
-OTS requirements document the functionality that the project needs from a third-party component, such
-as a library, framework, or commercial tool. These requirements make explicit which OTS capabilities
-the project depends on, enabling review and replacement decisions. OTS requirements are satisfied by
-tests (typically smoke or integration tests) that demonstrate the OTS component provides the required
-behavior in the project's environment.
+### Quality Requirements
 
-## Requirements File Format
+Quality requirements state the outcomes the repository needs, such as peer review of every change, traceable tool
+versions, or static analysis. They are tagged `quality` and are the second kind of root. A quality requirement names
+the outcome, never the tool: the tool that currently achieves it appears only as an OTS child requirement, so the
+outcome survives a change of tool.
 
-Requirements are defined in YAML files with a hierarchical section structure:
+## Requirement Format
+
+Each file holds sections of requirements:
 
 ```yaml
 ---
 sections:
-  - title: Functional Requirements
+  - title: MyTool Requirements
     requirements:
-      - id: TemplateTool-Core-Version
-        title: The tool shall display version information.
+      - id: MyTool-System-Version
+        title: The tool shall display version information when the version flag is provided.
+        tags: [system]
         justification: |
-          Users need to verify which version of the tool is installed. This is
-          particularly important for regulated environments where software versions
-          must be recorded.
+          Users need to identify the installed version for troubleshooting and for the
+          records that regulated environments keep.
+        children:
+          - MyTool-Cli-Version
         tests:
-          - TemplateTool_VersionDisplay
-
-      - id: TemplateTool-Core-Help
-        title: The tool shall display usage help information.
-        justification: |
-          Users must be able to discover the available options without consulting
-          external documentation.
-        tests:
-          - TemplateTool_HelpDisplay
+          - MyTool_VersionFlag_Provided_OutputsVersion
 ```
 
-### Key Fields
-
 | Field | Required | Description |
-| :---- | :------- | :---------- |
-| `id` | Yes | Unique requirement identifier; prefer semantic IDs (see below) |
-| `title` | Yes | The requirement statement |
-| `justification` | No | Rationale explaining why this requirement exists |
-| `tests` | No | List of test names that satisfy this requirement |
-| `children` | No | IDs of child requirements (coverage propagates up) |
-| `tags` | No | Labels for filtering (e.g., `security`, `compliance`) |
+| :--- | :--- | :--- |
+| `id` | Yes | Unique, semantic identifier (see below) |
+| `title` | Yes | The requirement statement, as a single testable "shall" |
+| `justification` | No | Why the requirement exists; collected into the justifications report |
+| `tests` | No | Names of the tests that prove the requirement |
+| `children` | No | IDs of the requirements that refine this one; coverage flows up from them |
+| `tags` | No | Labels for root detection and filtering (for example `system`, `quality`, `ots`) |
+
+The root file declares which tags mark roots:
+
+```yaml
+---
+root-tags: [system, quality]
+includes:
+  - docs/reqstream/quality.yaml
+  - docs/reqstream/my-tool.yaml
+  # ... every other requirement file
+```
 
 ### Choosing Requirement IDs
 
-Requirement IDs appear in trace matrices, generated reports, code comments, and test names. A
-semantic ID communicates meaning at the point of reference — without having to look up what the
-ID means.
-
-Prefer a `Project-System-ShortDescription` format:
-
-- **`MyApp-Auth-PasswordMinLength`** is self-explanatory wherever it appears.
-- **`REQ-042`** requires a lookup to understand.
+Requirement IDs appear in trace matrices, reports, code comments, and test names, so they should explain themselves.
+DEMA uses `{Project}-{Item}-{Feature}`, for example `MyTool-System-Version`, `MyTool-Cli-Version`, or
+`MyTool-OTS-xUnit-Execute`.
 
 Good IDs are:
 
-- **Unique** — no two requirements share the same ID.
-- **Stable** — avoid IDs that encode a sequence number or date that may need to change.
-- **Descriptive** — a reader unfamiliar with the project can infer the requirement's subject from
-  the ID alone.
+- **Unique**: no two requirements share an ID.
+- **Stable**: no sequence numbers or dates that may need to change.
+- **Descriptive**: a reader unfamiliar with the project can tell the subject from the ID alone.
 
-The examples in this document follow this pattern — `TemplateTool-Core-Version` and
-`TemplateTool-Core-Help` identify requirements by project (`TemplateTool`), subsystem (`Core`),
-and feature (`Version`, `Help`).
+### Naming Tests
 
-Requirements can also reference tests defined in a separate `mappings` section, or in included files,
-allowing test mappings to be kept separately from requirement definitions.
+ReqStream links a requirement to tests by name (method, class, or namespace). DEMA test names follow
+`{Prefix}_{Functionality}_{Scenario}_{ExpectedBehavior}`, where the prefix is the system name for system tests, the
+subsystem name for subsystem tests, and the class name for unit tests.
 
-## CI/CD Integration
+## Checking and Enforcing
 
-ReqStream runs in the document generation job after all test results have been collected:
+ReqStream runs twice in the pipeline.
+
+- **Lint** (every change): in a repository built from the template, `lint.ps1` runs
+  `dotnet reqstream --requirements requirements.yaml --lint --enforce`, which reports structural problems, broken
+  references, and orphans before any test runs.
+- **Trace** (build-documents job, after all test results are collected):
 
 ```bash
 dotnet reqstream \
   --requirements requirements.yaml \
   --tests "artifacts/**/*.trx" \
-  --report docs/requirements_doc/requirements.md \
-  --justifications docs/requirements_doc/justifications.md \
-  --matrix docs/requirements_report/trace_matrix.md \
+  --report docs/requirements_doc/generated/requirements.md \
+  --justifications docs/requirements_doc/generated/justifications.md \
+  --matrix docs/requirements_report/generated/trace_matrix.md \
   --enforce
 ```
 
-The `--enforce` flag causes the pipeline to fail with a non-zero exit code if any requirement is not
-satisfied. The error message reports how many requirements are unsatisfied:
-
-```text
-Error: Only 14 of 16 requirements are satisfied with tests.
-```
-
-Reports are always generated before enforcement fails, so the trace matrix is available to diagnose
-which requirements are not covered.
+The reports are written before enforcement fails, so the trace matrix shows which requirements are not proven.
+`--filter <tags>` scopes the reports and enforcement to tagged requirements.
 
 ## Test Source Linking
 
-When running tests across multiple platforms or configurations, test result files include platform
-identifiers in their names (e.g., `windows-latest.trx`, `ubuntu-latest.trx`). ReqStream supports
-source-specific test matching to associate requirements with tests from specific result files:
+Some requirements must be proven on a specific platform. Test-result files carry the platform in their names (for
+example `windows-latest_MyTool.Tests_net10.0_x64.trx`), and a `source@` prefix takes evidence only from matching
+files:
 
 ```yaml
 tests:
-  - windows-latest@Test_WindowsSpecificFeature  # Only matches files containing windows-latest
-  - ubuntu@Test_LinuxSpecificFeature           # Only matches files containing "ubuntu"
-  - Test_CrossPlatformFeature                  # Aggregates from all result files
+  - windows@MyTool_Paths_WindowsDrive_Resolves    # only from result files whose name contains "windows"
+  - ubuntu@MyTool_Paths_Symlink_IsFollowed        # only from result files whose name contains "ubuntu"
+  - MyTool_VersionFlag_Provided_OutputsVersion    # from any result file
 ```
 
 ## Generated Documents
 
-ReqStream generates three markdown documents:
+ReqStream writes three Markdown documents; the pipeline renders them into two PDFs.
 
-### Requirements Report
-
-Lists all requirements organized by section, with their IDs and titles. Example output:
-
-```markdown
-# Functional Requirements
-
-## TemplateTool-Core-Version
-
-The tool shall display version information.
-
-## TemplateTool-Core-Help
-
-The tool shall display usage help information.
-```
-
-### Requirements Justifications
-
-Lists all requirements with their justification text — the rationale behind each requirement. This
-document is valuable for compliance reviews and audits.
-
-### Trace Matrix
-
-Shows the coverage status of every requirement:
-
-| ID | Title | Tests | Status |
-| :- | :---- | :---- | :----- |
-| TemplateTool-Core-Version | The tool shall display version information. | TemplateTool_VersionDisplay | ✅ Satisfied |
-| TemplateTool-Core-Help | The tool shall display usage help information. | TemplateTool_HelpDisplay | ✅ Satisfied |
+- **Requirements report**: every requirement by section, with ID and title.
+- **Justifications**: the rationale for each requirement. It is bound into the Requirements PDF together with the
+  report.
+- **Trace matrix**: each requirement with its tests and their results, published as the Trace Matrix PDF.
 
 ## Self-Validation
 
-ReqStream includes built-in self-validation tests:
+ReqStream includes built-in self-validation:
 
 ```bash
 dotnet reqstream --validate --results artifacts/reqstream-self-validation.trx
 ```
 
-These tests verify ReqStream's own functionality and produce test evidence that ReqStream uses to
-validate its own requirements — demonstrating that the approach is self-consistent.
+The results are the evidence for ReqStream's own OTS requirements, so the tool that checks the evidence is itself
+proven in the same run.
+
+[template-reqstream]: https://github.com/demaconsulting/Agents/tree/template/docs/reqstream
+[template-tool-reqstream]: https://github.com/demaconsulting/TemplateDotNetTool/tree/main/docs/reqstream

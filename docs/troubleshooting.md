@@ -79,9 +79,9 @@ Cannot find a manifest file; for a list of locations searched, specify the "-d" 
 **Cause:** The `.config/dotnet-tools.json` manifest is missing from the repository root or was
 not copied from the template.
 
-**Solution:** Copy `.config/dotnet-tools.json` from
-[`templates/reqstream/`](https://github.com/demaconsulting/ContinuousCompliance/tree/main/templates/reqstream)
-or create it manually, then run `dotnet tool restore` again.
+**Solution:** Copy `.config/dotnet-tools.json` from the
+[TemplateDotNetTool tool manifest](https://github.com/demaconsulting/TemplateDotNetTool/blob/main/.config/dotnet-tools.json),
+keep the tools your project uses, then run `dotnet tool restore` again.
 
 ---
 
@@ -120,7 +120,7 @@ Error: Only 14 of 16 requirements are satisfied with tests.
 **Solution:**
 
 1. Run ReqStream without `--enforce` to generate the trace matrix.
-2. Open the trace matrix (`docs/requirements_report/trace_matrix.md`) and identify the unsatisfied
+2. Open the trace matrix (`docs/requirements_report/generated/trace_matrix.md`) and identify the unsatisfied
    requirements (those with no tests or a ❌ status).
 3. For each unsatisfied requirement, either:
    - Add a test that covers it and link the test name in the `tests` field, or
@@ -155,14 +155,19 @@ Warning: No test results found matching "artifacts/**/*.trx"
 **Symptom:** The review report shows a review-set with status **Stale**.
 
 **Cause:** One or more files in the review-set have changed since the review evidence was produced.
-The stored fingerprint no longer matches the current file content.
+The fingerprint recorded in the evidence no longer matches the current file content.
 
 **Solution:**
 
-1. Re-conduct the review for the affected review-set.
-2. Produce a new review evidence PDF and store it in the evidence store.
-3. Update the review entry (date and evidence reference) in `.reviewmark.yaml`.
-4. Run ReviewMark to confirm the review is now **Current**.
+1. Run `dotnet reviewmark --elaborate <review-set>` to see the files and the current fingerprint.
+2. Re-conduct the review for the affected review-set against the review checklist.
+3. Sign the new review record (its PDF Keywords field carries the review-set ID and the current fingerprint) and
+   store it in the evidence store.
+4. Run `dotnet reviewmark --index` on the evidence store to update `index.json`.
+5. Run ReviewMark to confirm the review-set is now **Current**.
+
+`dotnet reviewmark --affected` lists the review-sets that a set of changed files makes stale, so the reviews can be
+planned before the change merges.
 
 ---
 
@@ -206,7 +211,7 @@ Run `dotnet canvasnet help pandoc` for the filter's attributes, cache, and error
 
 ---
 
-### Weasyprint produces blank or truncated PDFs
+### WeasyPrint produces blank or truncated PDFs
 
 **Symptom:** The generated PDF is blank, cut off, or missing content.
 
@@ -215,12 +220,12 @@ external resources unavailable at render time.
 
 **Solution:**
 
-1. Open the intermediate HTML file (e.g., `docs/guide/guide.html`) in a browser and confirm it
+1. Open the intermediate HTML file (for example `docs/user_guide/generated/user_guide.html`) in a browser and confirm it
    renders correctly.
 2. Check that all CSS and image paths referenced in the HTML are relative and available alongside
    the HTML file.
-3. If the pipeline uses `self-contained: true` in the Pandoc definition, ensure Pandoc is producing
-   self-contained HTML before Weasyprint processes it.
+3. Make sure the Pandoc definition sets `embed-resources: true`, so that Pandoc produces
+   self-contained HTML before WeasyPrint processes it.
 
 ---
 
@@ -228,16 +233,28 @@ external resources unavailable at render time.
 
 **Symptom:** A downstream PDF/A validator reports that the generated file is not valid PDF/A-3u.
 
-**Cause:** The `--pdf-variant pdf/a-3u` flag was not passed to Weasyprint, or the HTML contains
+**Cause:** The `--pdf-variant pdf/a-3u` flag was not passed to WeasyPrint, or the HTML contains
 content that cannot be represented in PDF/A (e.g., JavaScript, external links to non-embedded
 resources).
 
 **Solution:**
 
-1. Confirm the Weasyprint invocation includes `--pdf-variant pdf/a-3u`.
+1. Confirm the WeasyPrint invocation includes `--pdf-variant pdf/a-3u`.
 2. Remove any JavaScript from the HTML template.
-3. Ensure all fonts and images are embedded (use `self-contained: true` in Pandoc or embed assets
+3. Ensure all fonts and images are embedded (use `embed-resources: true` in Pandoc or embed assets
    directly in the CSS).
+
+---
+
+### FileAssert rejects `--tag`
+
+**Symptom:** FileAssert prints `Error: Unsupported argument '--tag'` and exits 1.
+
+**Cause:** FileAssert selects tests by name or tag through plain arguments, not through a `--tag` option.
+
+**Solution:** Pass the tags (or test names) as arguments, for example
+`dotnet fileassert --results artifacts/fileassert-build-notes.trx build-notes`. Run `dotnet fileassert --help` for
+the options.
 
 ---
 

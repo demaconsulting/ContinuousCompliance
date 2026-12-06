@@ -1,0 +1,3 @@
+# The formal review checklist is downloaded at runtime by the formal-review agents of every DEMA
+# repository and embedded by ReviewCenter; changes need the owner's review (see docs/review-template/README.md).
+/docs/review-template/ @Malcolmnixon

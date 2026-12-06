@@ -1,38 +1,35 @@
 # Build Notes Generation
 
-Build notes document the changes included in a release: what was added, what was fixed, and what issues
-remain open. Manually maintaining release notes is tedious and error-prone; important changes are
-forgotten, or the notes fall out of date with the actual code history.
+Build notes record what a release contains: what changed, what was fixed, what is still open, and which tools built
+it. Written by hand they are tedious and drift from the real history, so
+[BuildMark](https://github.com/demaconsulting/BuildMark) generates them on every build from the Git history and the
+issue tracker (GitHub or Azure DevOps), and VersionMark adds the tool versions.
 
-[DemaConsulting.BuildMark](https://github.com/demaconsulting/BuildMark) generates build notes
-automatically from Git history and GitHub issues, ensuring they accurately reflect the actual changes
-between releases.
+*The tool-independent idea: [The Evidence Model](concepts/evidence-model.md#supporting-evidence).*
 
 ## How It Works
 
-BuildMark analyses the Git repository history between the previous release tag and the current version,
-fetching associated GitHub issues and pull requests to populate the change list.
+BuildMark compares the current version with the previous release tag and collects the pull requests, issues, and
+commits in between, sorting them into report sections.
 
 ```bash
 dotnet buildmark \
-  --build-version ${{ inputs.version }} \
-  --report docs/build_notes.md \
+  --build-version "$VERSION" \
+  --report docs/build_notes/generated/build_notes.md \
   --depth 1
 ```
 
-The `--include-known-issues` flag adds an open issues section to the report:
+Useful options:
 
-```bash
-dotnet buildmark \
-  --build-version v1.2.3 \
-  --report docs/build_notes.md \
-  --depth 1 \
-  --include-known-issues
-```
+- `--include-known-issues` adds the open issues to the report.
+- `--lint` checks the optional `.buildmark.yaml` configuration (connector settings, report sections, routing rules,
+  and report options).
+
+Run `dotnet buildmark help` for every option.
 
 ## Generated Report
 
-The output markdown report includes:
+The Markdown report looks like this:
 
 ```markdown
 # Build Report
@@ -51,7 +48,6 @@ The output markdown report includes:
 ## Bugs Fixed
 
 - [#40](https://github.com/owner/repo/issues/40): Fix crash on empty input
-- [#41](https://github.com/owner/repo/issues/41): Correct version comparison logic
 
 ## Known Issues
 
@@ -62,48 +58,47 @@ The output markdown report includes:
 [View Full Changelog](https://github.com/owner/repo/compare/v1.2.0...v1.2.3)
 ```
 
+BuildMark can also route items by label or type and track dependency updates from Dependabot and Renovate.
+
 ## Tool Versions
 
-In addition to the build notes, the [VersionMark](tool-versions.md) tool publishes a versions report
-into the same build notes document set, recording the exact tool versions used in the build:
+The Build Notes document also lists the exact tool versions of every CI job, published by
+[VersionMark](tool-versions.md) into the same folder:
 
 ```bash
 dotnet versionmark \
   --publish \
-  --report docs/build_notes/versions.md \
+  --report docs/build_notes/generated/versions.md \
   --report-depth 1 \
   -- "artifacts/**/versionmark-*.json"
 ```
 
-Both the build notes and the tool versions report are combined into the **Build Notes PDF** released
-with every version.
+Both reports are bound into the **Build Notes** PDF of every release.
 
 ## CI/CD Integration
 
-BuildMark requires a `GH_TOKEN` to fetch GitHub issue and pull request data:
+BuildMark needs a token to read the issue tracker. On GitHub Actions, pass the built-in token:
 
 ```yaml
 - name: Generate Build Notes with BuildMark
   env:
+    VERSION: ${{ inputs.version }}
     GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
   run: >
     dotnet buildmark
-    --build-version ${{ inputs.version }}
-    --report docs/build_notes.md
+    --build-version "$VERSION"
+    --report docs/build_notes/generated/build_notes.md
     --depth 1
 ```
 
-The `GITHUB_TOKEN` secret is provided automatically by GitHub Actions and is sufficient for accessing
-public repository data.
+On Azure Pipelines, BuildMark reads the Azure DevOps token from the standard environment variables (for example
+`SYSTEM_ACCESSTOKEN`); see its README.
 
 ## Self-Validation
 
-BuildMark includes built-in self-validation tests that verify its functionality using mock repository
-data:
+BuildMark includes built-in self-validation that uses mock repository data, so it needs no real repository or network
+access:
 
 ```bash
 dotnet buildmark --validate --results artifacts/buildmark-self-validation.trx
 ```
-
-These tests verify version tag parsing, build information extraction, and markdown report generation
-without requiring access to a real repository or GitHub.

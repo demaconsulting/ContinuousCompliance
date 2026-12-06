@@ -1,197 +1,128 @@
-# Design Documentation
+# Design and Verification Documentation
 
-Design documentation is a core pillar of Continuous Compliance. It explains **how** software
-units are implemented — bridging the gap between requirements (what the code must do) and
-source code (what the code actually does). Without design documentation, reviewers — both human
-and AI — must infer implementation intent from code alone, making thorough compliance review
-significantly harder.
+Design documentation explains **how** each software item meets its requirements, and verification documentation
+explains **how each item is shown to work**. Together they connect what the software must do (requirements) to what it
+does (source code) and to the proof that it does it (tests). Reviewers, human or AI, read them to judge the code
+without reverse-engineering intent from it.
 
-## Why Design Documentation Matters
+*The tool-independent idea: [Software Items and Architecture](concepts/software-items.md).*
 
-A complete Continuous Compliance evidence chain for any software unit has four layers:
+## Why Design and Verification Documents Matter
 
-1. **Requirements** — what the unit must do and why (captured in `docs/reqstream/*.yaml`)
-2. **Design** — how the unit is structured and the rationale behind key decisions
-   (captured in `docs/design/*.md`)
-3. **Source code** — what the unit actually does (`src/**/*.cs` or equivalent)
-4. **Tests** — which behaviors are verified and how (`test/**/*.cs` or equivalent)
+The complete evidence chain for any software item has five layers.
 
-Design documentation is the layer that makes the other three coherent. It describes data models,
-class structures, algorithms, method responsibilities, and inter-unit interactions at the level
-of detail needed for formal code review. A reviewer reading a design document should be able to
-understand the implementation approach without reading every line of code.
+1. **Requirements**: what the item must do and why (`docs/reqstream/`)
+2. **Design**: how the item is structured and why (`docs/design/`)
+3. **Source code**: what the item actually does (`src/`)
+4. **Verification design**: how the item is tested and what counts as passing (`docs/verification/`)
+5. **Tests and results**: which behaviors are verified, and the results (`test/`, TRX files)
 
-## Role in File Reviews
+Design and verification documents make the other three layers coherent:
 
-[ReviewMark](https://github.com/demaconsulting/ReviewMark) groups files into review-sets that
-cover the complete evidence chain for a feature or software unit. Well-structured design
-documentation makes these review-sets far more effective:
+- **For human reviewers**: they explain intent, so a reviewer can judge whether the code and tests realize it.
+- **For AI review agents**: they give the structured context needed to reason across requirements, code, and tests
+  in one pass.
+- **For auditors**: they show that the implementation and its verification were planned, not described afterwards.
 
-- **For human reviewers** — a design document explains the intent behind implementation choices,
-  making it possible to assess whether the code correctly realizes the design
-- **For AI review agents** — a design document provides the structured context needed to reason
-  across requirements, implementation, and tests simultaneously, producing higher-quality and
-  more specific review recommendations
-- **For auditors** — design documentation proves that the implementation was planned before it
-  was built, not just described after the fact
+The design and verification documents are each published as a PDF with every release (Software Design and Software
+Verification Design).
 
-See [File Reviews](file-reviews.md) for the full documentation on ReviewMark configuration and
-review-set organization.
+## One Tree, Mirrored Everywhere
 
-## Design Document Types
+Every software item has artifacts at matching paths in every tree, so a reader who finds one artifact can find all
+the others. The structure itself is defined by the [architecture model](architecture-model.md) and narrated in
+`docs/design/introduction.md`.
 
-A typical Continuous Compliance project uses four levels of design documentation, each serving
-a distinct role in the review evidence chain:
+```text
+docs/reqstream/    {system-name}[/{subsystem-name}...]/{unit-name}.yaml
+docs/design/       {system-name}[/{subsystem-name}...]/{unit-name}.md
+docs/verification/ {system-name}[/{subsystem-name}...]/{unit-name}.md
+src/               {SystemName}[/{SubsystemName}...]/{UnitName}.cs
+test/              {SystemName}.Tests[/{SubsystemName}...]/{UnitName}Tests.cs
+```
 
-### Design Introduction (`docs/design/introduction.md`)
+The kinds of software item are:
 
-The introduction is the entry point for the entire design. It provides:
+- **System**: the complete deliverable product.
+- **Subsystem**: a major component with a clear boundary; subsystems may nest to any depth.
+- **Unit**: the smallest independently testable piece, typically a class.
+- **OTS item**: third-party software, either linked into the product (runtime OTS) or used to build, test, analyze,
+  or document it (OTS tool).
+- **Shared package**: a package built by another repository of the same organization.
 
-- **Purpose** — why this design documentation exists and what it covers
-- **Scope** — which software units are described and what is explicitly excluded
-- **Software structure** — a tree showing how units are organized across subsystem and unit levels
-- **Folder layout** — a mapping from design documents to source files so reviewers can navigate
-  from design to implementation
+## Design Documents
 
-Every project should have exactly one `introduction.md`. It is the document a reviewer or agent
-reads first when beginning a design review.
-
-### System Design (`docs/design/system.md`)
-
-The system design describes how the software units work together as an integrated whole. In real
-projects this file is named `system.md`; the template uses `example-system.md` to make it clear
-the file is an example rather than production documentation:
-
-- **System data flow** — the direction of data between units during key operations
-- **Processing pipeline** — the end-to-end sequence of operations across units
-- **Interactions between units** — a table of inter-unit calls, call sites, and purpose
-
-A system design document is most valuable for projects with multiple subsystems that coordinate to
-deliver system-level behavior. For simple systems where subsystems are entirely independent, this
-document can be brief.
-
-### Subsystem Design (`docs/design/{subsystem}.md`)
-
-A subsystem design describes how a group of related software units work together to deliver a
-cross-cutting concern or a coherent area of functionality. Subsystems may span multiple classes
-or modules; the subsystem design documents their shared responsibility and the interactions
-between their constituent units.
-
-A subsystem design covers:
-
-- **Overview** — the subsystem's role and the requirements it satisfies through emergent behavior
-- **Units in this subsystem** — a table listing each unit, its source file, and its purpose
-- **Interactions between units** — how the units within the subsystem collaborate
-
-Subsystem requirements are satisfied by the emergent behavior of one or more units within the
-subsystem. The subsystem design document makes this relationship explicit, giving reviewers a
-clear picture of how unit-level behavior combines to fulfill subsystem-level requirements.
-
-### Unit Design (`docs/design/{unit}.md`)
-
-Each software unit has its own design document. A unit design covers:
-
-- **Overview** — the unit's role and responsibilities in one or two sentences
-- **Design decisions** — key implementation choices and their rationale
-- **Data models** — class structure, properties, and key types
-- **Method descriptions** — the behavior of each public method and how it satisfies requirements
-- **Interactions** — which other units this unit calls and which units call it
-
-Unit design documents are the primary evidence that links requirements to implementation during
-per-unit reviews.
-
-## Standard Folder Layout
-
-All design documentation lives under `docs/design/`:
+The design folder holds one introduction, then one document per software item.
 
 ```text
 docs/design/
-├── introduction.md      — design overview, scope, and structure (always required)
-├── system.md            — system-level data flows and subsystem interactions
-├── {subsystem}.md       — one file per subsystem (group of related units)
-└── {unit}.md            — one file per software unit (class or module)
+├── introduction.md          # purpose, scope, the software structure, and the folder layout
+├── {system-name}.md         # system architecture: subsystems, data flow, external interfaces
+├── {system-name}/
+│   ├── {subsystem-name}.md  # subsystem: its units and how they collaborate
+│   ├── {subsystem-name}/
+│   │   └── {unit-name}.md   # unit: data, methods, algorithms, error handling
+│   └── {unit-name}.md       # a unit directly under the system
+├── ots.md                   # how the OTS items are integrated (if any)
+├── ots/                     # one page per OTS item; ots/tools/ for OTS tools
+├── shared.md                # how shared packages are integrated (if any)
+└── shared/                  # one page per shared package
 ```
 
-This layout is referenced in the [Technical Documentation Standards][tech-doc] used by DEMA
-Consulting and aligns with the folder structure expected by ReviewMark review-sets.
+- **Introduction**: the first document any reviewer or agent reads. It states the purpose and scope, shows the
+  software structure, and maps each design document to its source folder.
+- **System design**: how the subsystems work together, the main data flows, and the external interfaces.
+- **Subsystem design**: the subsystem's responsibility, its units, and how they interact.
+- **Unit design**: the data model, the behavior of each public member, design decisions with their rationale, and
+  error handling.
+- **OTS and shared-package design**: why each external item is used and how it is integrated.
 
-[tech-doc]: https://raw.githubusercontent.com/demaconsulting/TemplateDotNetLibrary/refs/heads/main/.github/standards/technical-documentation.md
+The build renders the model's diagrams into `docs/design/generated/`, and the design document embeds them.
 
-## Connecting Design to ReviewMark
+## Verification Design Documents
 
-Design documentation integrates directly into ReviewMark review-sets. The standard review-set
-types defined in DEMA Consulting projects include design documents at the appropriate scope:
+The verification folder mirrors the design folder one for one.
 
-| Review-Set Type | Design Files Included |
-| :-------------- | :-------------------- |
-| **System** | `docs/design/introduction.md`, `docs/design/system.md` |
-| **Design** | `docs/design/**/*.md` (all design documents) |
-| **Subsystem** | `docs/design/{subsystem}.md` (single subsystem design document) |
-| **Unit** | `docs/design/{unit}.md` (single unit design document) |
+- **Introduction**: purpose, scope, and the parallel paths of requirements, design, verification, source, and tests.
+- **System verification**: the verification approach (unit, integration, end-to-end), the test environment, and the
+  acceptance criteria for system tests.
+- **Subsystem and unit verification**: which tests verify which requirements, and how each scenario is set up and
+  judged.
+- **OTS verification**: the evidence that each OTS item works in this project, such as self-validation results,
+  file assertions on its output, or project tests. See [Self-Validation and OTS Evidence](self-validation.md).
 
-A `.reviewmark.yaml` that includes design documentation at each scope level:
+## Connecting Documents to Reviews
 
-```yaml
-reviews:
-  - id: MyProduct-System
-    title: System Integration Review
-    paths:
-      - "docs/reqstream/myproduct-system.yaml"
-      - "docs/design/introduction.md"
-      - "docs/design/system.md"
-      - "test/**/IntegrationTests.cs"
+Design and verification documents are reviewed together with the requirements, code, and tests of the same item.
+[ReviewMark](https://github.com/demaconsulting/ReviewMark) review-sets pull them in at each level:
 
-  - id: MyProduct-Design
-    title: Architecture and Design Review
-    paths:
-      - "docs/reqstream/myproduct-system.yaml"
-      - "docs/reqstream/platform-requirements.yaml"
-      - "docs/design/**/*.md"
+| Review-set | Design and verification files included |
+| :--- | :--- |
+| `Decomposition` | `docs/design/introduction.md` (with the model and root requirements) |
+| `{System}-Architecture` | Design and verification introduction, system design, and system verification |
+| `{System}-Design` | All design documents of the system, plus OTS and shared-package overviews |
+| `{System}-Verification` | All verification documents of the system, plus OTS and shared-package overviews |
+| `{System}-{Subsystem}` | The subsystem's design and verification documents |
+| `{System}-{Subsystem}-{Unit}` | The unit's design and verification documents |
+| `OTS-{Name}` | The OTS item's design and verification pages |
 
-  - id: MyProduct-MySubsystem
-    title: MySubsystem Subsystem Review
-    paths:
-      - "docs/reqstream/subsystem-mysubsystem.yaml"
-      - "docs/design/mysubsystem.md"
-      - "src/MySubsystem/**/*.cs"
-      - "test/MySubsystem/**/*.cs"
+See [File Reviews](file-reviews.md) for the full review-set hierarchy.
 
-  - id: MyProduct-MyUnit
-    title: MyUnit Unit Review
-    paths:
-      - "docs/reqstream/unit-myunit.yaml"
-      - "docs/design/myunit.md"
-      - "src/MySubsystem/MyUnit.cs"
-      - "test/MySubsystem/MyUnitTests.cs"
-```
+## Where the Standards Live
 
-## Template Examples
-
-The [`templates/reviews`](https://github.com/demaconsulting/ContinuousCompliance/tree/main/templates/reviews)
-folder contains ready-to-use examples of each design document type:
-
-| Template File | Description |
-| :------------ | :---------- |
-| [`docs/design/introduction.md`](https://github.com/demaconsulting/ContinuousCompliance/blob/main/templates/reviews/docs/design/introduction.md) | Design introduction for the example system |
-| [`docs/design/example-system.md`](https://github.com/demaconsulting/ContinuousCompliance/blob/main/templates/reviews/docs/design/example-system.md) | System-level design showing subsystem interactions |
-| [`docs/design/helpers.md`](https://github.com/demaconsulting/ContinuousCompliance/blob/main/templates/reviews/docs/design/helpers.md) | Subsystem-level design for the Helpers subsystem |
-| [`docs/design/math-helper.md`](https://github.com/demaconsulting/ContinuousCompliance/blob/main/templates/reviews/docs/design/math-helper.md) | Unit-level design for `MathHelper` |
-| [`docs/design/string-helper.md`](https://github.com/demaconsulting/ContinuousCompliance/blob/main/templates/reviews/docs/design/string-helper.md) | Unit-level design for `StringHelper` |
-
-The template `.reviewmark.yaml` shows how System, Design, Subsystem, and Unit review-sets reference
-these documents alongside requirements, source code, and tests.
+The detailed rules for each document (mandatory sections, heading depths, and quality checks) are in the
+`design-documentation.md` and `verification-documentation.md` standards delivered by the
+[Agents](https://github.com/demaconsulting/Agents) release zip. The [reference template][template-docs] has a starter
+file for each document.
 
 ## Writing Guidelines
 
-Follow these practices when writing design documentation for Continuous Compliance projects:
+These practices keep design and verification documents useful to reviewers.
 
-- **Describe intent, not mechanism** — explain why a design decision was made, not just what
-  the code does; the code itself is the authoritative record of what it does
-- **Keep it synchronized** — design documentation reviewed by ReviewMark becomes stale when
-  files change; update design documents when implementation changes so reviews stay current
-- **Link to requirements** — reference requirement IDs where a design decision directly
-  satisfies a specific requirement, making the requirements-to-design traceability explicit
-- **Use tables for interactions** — tabular interaction descriptions are more readable than
-  prose for reviewers scanning a design document, and process more cleanly by AI agents
-- **Be specific** — concrete method names, class names, and data types are more useful than
-  abstract descriptions; reviewers need enough detail to verify the implementation
+- **Describe intent, not mechanism**: explain why a design decision was made; the code already records what it does.
+- **Keep them synchronized**: a changed document makes its review stale, so update it in the same change as the code.
+- **Link to requirements**: cite requirement IDs where a design decision or test satisfies a specific requirement.
+- **Use tables for interactions**: tables are easier to scan than prose, for people and agents.
+- **Be specific**: concrete class, method, and type names give reviewers something to check.
+
+[template-docs]: https://github.com/demaconsulting/Agents/tree/template/docs
