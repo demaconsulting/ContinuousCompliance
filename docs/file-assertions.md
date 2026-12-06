@@ -5,6 +5,8 @@ wrote its report. [FileAssert](https://github.com/demaconsulting/FileAssert) tur
 results: it runs YAML-defined assertions against files and writes TRX or JUnit results that ReqStream can trace like
 any other test.
 
+*The tool-independent idea: [OTS Items and Tool Evidence](concepts/ots-and-tool-evidence.md).*
+
 ## Role in Continuous Compliance
 
 FileAssert fills two roles in the pipeline.

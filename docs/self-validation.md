@@ -5,6 +5,8 @@ in the environment that built it. DEMA projects collect that evidence in the sam
 of three routes: the tool validates itself, FileAssert checks what the tool produced, or the project's own tests
 exercise it. ReqStream then treats the results like any other test evidence.
 
+*The tool-independent idea: [OTS Items and Tool Evidence](concepts/ots-and-tool-evidence.md).*
+
 ## Three Routes to Evidence
 
 Each OTS item is proven by whichever route fits it.

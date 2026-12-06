@@ -4,6 +4,8 @@ An existing project can adopt Continuous Compliance one stage at a time, without
 one kind of evidence, runs in report-only mode until the existing gaps are closed, and only then starts failing the
 build. This guide lists the stages in a low-risk order, using the DEMA tools as the example.
 
+*The tool-independent idea: [Overview](concepts/overview.md#green-first-then-enforce).*
+
 ## Guiding Principles
 
 - **One stage at a time**: add each stage on its own; do not introduce linting, requirements enforcement, and file

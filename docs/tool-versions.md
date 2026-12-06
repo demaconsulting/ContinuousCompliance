@@ -4,6 +4,8 @@ Every release should say exactly which tool versions built it, job by job, so th
 difference between environments can be spotted. [VersionMark](https://github.com/demaconsulting/VersionMark) captures
 the versions in each CI job and publishes them into the Build Notes of every release.
 
+*The tool-independent idea: [The Evidence Model](concepts/evidence-model.md#supporting-evidence).*
+
 When a defect is found in a release, the first question is often "What tools built it?" When a build fails only on one
 runner, the answer is often a tool version difference between environments.
 

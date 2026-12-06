@@ -5,6 +5,8 @@ instructions, and two template repositories. Each tool produces or checks one ki
 Actions pipeline runs them all on every change. The tools are one way to do it: any tool that produces the same
 evidence will do.
 
+*The tool-independent idea: [Overview](concepts/overview.md) and [Choosing Tools](concepts/choosing-tools.md).*
+
 ## At a Glance
 
 Each line pairs a kind of evidence with the DEMA tool that produces or checks it.

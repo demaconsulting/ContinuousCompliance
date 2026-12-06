@@ -5,6 +5,8 @@ explains **how each item is shown to work**. Together they connect what the soft
 does (source code) and to the proof that it does it (tests). Reviewers, human or AI, read them to judge the code
 without reverse-engineering intent from it.
 
+*The tool-independent idea: [Software Items and Architecture](concepts/software-items.md).*
+
 ## Why Design and Verification Documents Matter
 
 The complete evidence chain for any software item has five layers.

@@ -4,6 +4,8 @@ Release documents are written in Markdown, so they live beside the code and chan
 them into archival PDFs on every build. Pandoc converts the Markdown to HTML (drawing any diagrams on the way), and
 WeasyPrint renders the HTML to PDF/A-3u. FileAssert then checks each document.
 
+*The tool-independent idea: [The Evidence Model](concepts/evidence-model.md#what-a-release-carries).*
+
 This means that all release documents are:
 
 - **Always accurate**: generated on every build from the same sources the tools produce.

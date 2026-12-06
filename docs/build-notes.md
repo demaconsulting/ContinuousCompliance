@@ -5,6 +5,8 @@ it. Written by hand they are tedious and drift from the real history, so
 [BuildMark](https://github.com/demaconsulting/BuildMark) generates them on every build from the Git history and the
 issue tracker (GitHub or Azure DevOps), and VersionMark adds the tool versions.
 
+*The tool-independent idea: [The Evidence Model](concepts/evidence-model.md#supporting-evidence).*
+
 ## How It Works
 
 BuildMark compares the current version with the previous release tag and collects the pull requests, issues, and

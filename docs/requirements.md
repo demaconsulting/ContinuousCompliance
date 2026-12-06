@@ -6,6 +6,8 @@ compliance regime. [ReqStream](https://github.com/demaconsulting/ReqStream) does
 requirements from YAML files, links them to test results, fails the build when any requirement is unproven, and
 writes the requirements document and trace matrix.
 
+*The tool-independent idea: [The Evidence Model](concepts/evidence-model.md).*
+
 ## How It Works
 
 ReqStream joins two inputs and produces three documents.

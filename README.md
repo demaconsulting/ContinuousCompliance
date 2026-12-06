@@ -2,194 +2,207 @@
 
 [![License](https://img.shields.io/github/license/demaconsulting/ContinuousCompliance?style=plastic)](LICENSE)
 
-The DEMA Consulting approach to Continuous Compliance — automated, evidence-based software quality enforced
-on every CI/CD run.
+**Continuous Compliance means software that keeps proving it does what it claims.** Every change to the code
+automatically produces the evidence (requirements traced to passing tests, current reviews, quality results, and the
+exact tools used), so a release is always ready to audit instead of being made ready at the last minute.
 
-## Why Continuous Compliance?
+In one minute:
 
-In many software projects, compliance is treated as a last-mile activity: a checklist ticked before release.
-This leads to predictable problems:
+- **Claims are written down** as requirements, next to the code.
+- **Every claim is linked to evidence**, such as a passing test, and a missing link fails the build.
+- **Evidence is produced on every change** by the CI pipeline, never assembled by hand before a release.
+- **Evidence is only valid for what it describes**: a changed file makes its review stale, and the build says so.
+- **Every release carries its evidence** as documents an auditor can read without access to the build system.
 
-- **Last-minute surprises** — audits reveal missing test coverage or stale documentation days before a deadline
-- **Inconsistency** — quality checks applied differently (or not at all) across builds and releases
-- **Documentation drift** — requirements, trace matrices, and quality reports written once and never updated
-- **Manual effort** — evidence gathering is slow, error-prone, and impossible to scale
+The idea does not depend on any tool. This repository explains the idea first, then the open-source tools DEMA
+Consulting built to practice it, and hosts the formal review checklist those tools use.
 
-The root cause is timing. When compliance work is deferred to release, every problem costs far more to fix
-than if it had been caught earlier.
+| If you want to… | Read |
+| :--- | :--- |
+| Understand the idea and its benefits | [Part 1](#part-1-the-idea), then [the concepts](docs/concepts/overview.md) |
+| See how DEMA Consulting does it | [Part 2](#part-2-how-dema-consulting-does-it), then [the tooling](docs/tooling.md) |
+| Use the formal review checklist | [Part 3](#part-3-the-review-checklist) |
+| Adopt it in an existing project | [Adopting Continuous Compliance](docs/migration.md) |
 
-## What is Continuous Compliance?
+## Part 1: The Idea
 
-Continuous Compliance integrates quality enforcement into every CI/CD pipeline run. Rather than checking
-compliance once at the end, every commit automatically:
+Continuous Compliance moves compliance work from the end of a project into every change, so the evidence that the
+software does what it claims is produced, checked, and kept current automatically.
 
-- ✅ **Enforces** documentation and style standards (linting)
-- ✅ **Verifies** all requirements are covered by passing tests
-- ✅ **Checks** code quality gates (SonarQube/SonarCloud and CodeQL)
-- ✅ **Records** the exact tool versions used to build the software
-- ✅ **Confirms** file reviews are current and every reviewable file is covered
-- ✅ **Generates** a complete, up-to-date audit trail with every build
+### Why
 
-Problems are surfaced at the commit that introduced them — not weeks later. Every release ships with
-**automatically generated, verified documentation** proving the software meets its requirements.
+When compliance is a last-mile activity, a checklist ticked before release, the same problems keep coming back:
 
-## Benefits
+- **Last-minute surprises**: audits find missing tests or stale documents days before a deadline.
+- **Inconsistency**: quality checks are applied differently, or not at all, from build to build.
+- **Documentation drift**: requirements, trace matrices, and reports are written once and never updated.
+- **Manual effort**: gathering evidence is slow, error-prone, and does not scale.
 
-### For All Development Teams
+The root cause is timing. Every problem found at release time costs far more to fix than if it had been found at the
+change that caused it.
 
-- **Catch problems early** — issues are found at the commit that introduced them, not at release time
-- **Always-current docs** — build notes, quality reports, requirements, and trace matrices are regenerated
-  on every build so they are never stale
-- **Faster audits** — all evidence is pre-generated and attached to every release; nothing to chase down
-- **Transparent quality** — requirements coverage and code quality status are visible to the whole team
-  at all times
-- **Lower overhead** — automation eliminates the manual evidence-gathering sprint before each release
+### What
 
-### Additional Benefits for Regulated Industries
+Continuous Compliance makes every change, on every CI run:
 
-Regulated domains (medical devices, automotive, avionics, industrial control) require documented proof that
-software meets its requirements before it can be certified. Continuous Compliance directly addresses these
-needs:
+- ✅ **Enforce** consistent formatting and spelling of code and documents.
+- ✅ **Verify** that every requirement is proven by passing tests, on every supported platform.
+- ✅ **Check** code quality and security with static analysis.
+- ✅ **Record** the exact tools and versions that built the software.
+- ✅ **Confirm** that every reviewable file is covered by a review that matches its current content.
+- ✅ **Generate** the release documents, so the evidence is current with every build.
 
-- **Traceability** — every requirement is linked to tests, and every test result is archived with the release
-- **Justifications** — the rationale behind each requirement is captured alongside the requirement itself
-- **Repeatable process** — the same pipeline enforces the same gates on every build, eliminating human
-  variability
-- **Standards alignment** — the requirements → tests → evidence model maps naturally to IEC 62443,
-  DO-178C, ISO 26262, and similar standards
+Problems surface at the change that introduced them, and every release ships with documents that show it meets its
+requirements.
 
-## Repository Model
+### Benefits
 
-Continuous Compliance is designed around the **polyrepo** model — one repository per deliverable
-package. Each repository is treated as a self-contained machine that produces a single package and
-its complete set of compliance evidence (build notes, code quality report, requirements trace matrix,
-review records, and PDF release documentation).
+The benefits start with everyday development and grow for regulated work.
 
-This model works well because:
+#### For All Development Teams
 
-- Every repository has a clear scope — one package, one set of requirements, one release
-- Each release is independently auditable — all evidence is generated from the same source and
-  version-tagged together
-- Teams can adopt the approach incrementally — one repository at a time, without changing others
+- **Catch problems early**: issues are found at the commit that introduced them, not at release time.
+- **Always-current documents**: build notes, quality reports, requirements, and trace matrices are regenerated on every
+  build, so they are never stale.
+- **Faster audits**: the evidence is already generated and attached to every release; there is nothing to chase.
+- **Transparent quality**: requirement coverage and code quality are visible to the whole team at all times.
+- **Lower overhead**: automation replaces the manual evidence-gathering sprint before each release.
+- **Safer AI assistance**: coding agents can read the same rules and evidence, so they produce compliant changes and
+  the pipeline catches the rest.
 
-**Monorepo note:** Continuous Compliance does not map as naturally to monolithic repositories
-(monorepos) that build multiple packages from a single codebase. In a monorepo, requirements,
-reviews, and release artifacts span many components, making it harder to produce per-package
-compliance evidence with a single pipeline. Projects that must use a monorepo can still apply
-individual pipeline stages (linting, static analysis, requirements enforcement) but will need to
-design custom artifact scoping to produce meaningful per-package release documents.
+#### Additional Benefits for Regulated Industries
 
-## The DEMA Consulting Approach
+Regulated domains (medical devices, automotive, avionics, industrial control) must show documented proof that software
+meets its requirements before it can be certified. Continuous Compliance addresses this directly:
 
-DEMA Consulting implements Continuous Compliance across its projects using a standardized CI/CD pipeline
-made up of composable, open-source-friendly tools.
+- **Traceability**: every requirement is linked to tests, and every test result is archived with the release.
+- **Justifications**: the reason for each requirement is recorded with the requirement.
+- **Repeatable process**: the same pipeline enforces the same gates on every build, removing human variability.
+- **Standards alignment**: the requirements → tests → evidence model maps naturally onto IEC 62304, IEC 62443,
+  DO-178C, ISO 26262, and similar standards.
 
-### Pipeline Overview
+### Repository Model
 
-Each CI/CD run progresses through the following stages:
+Continuous Compliance works best with one repository per deliverable package. Each repository is a self-contained
+machine that produces one package and its complete set of evidence.
 
-1. **Lint** — LintMark · TextLint · YamlLint
-2. **Build** — dotnet build/test + SonarScanner
-3. **Analyze** — CodeQL (produces SARIF output)
-4. **Validate** — Tool self-validation (produces TRX/JUnit output)
-5. **Document** — BuildMark · VersionMark · SonarMark · SarifMark · ReqStream (enforces requirements coverage) · ReviewMark (enforces file-review currency)
-6. **Publish** — Pandoc (Markdown→HTML) → Weasyprint (HTML→PDF) → FileAssert (validates output documents)
+- Every repository has a clear scope: one package, one set of requirements, one release.
+- Each release is independently auditable: all evidence comes from the same source and version.
+- Teams can adopt the approach one repository at a time.
 
-### Tools
+A monorepo that builds many packages can still apply individual stages (linting, static analysis, requirements
+enforcement), but it needs its own scoping to produce meaningful per-package evidence.
 
-| Category | Tool | Purpose |
-| :------- | :--- | :------ |
-| Linting | [LintMark](https://github.com/demaconsulting/LintMark) | Markdown style and formatting, with automatic fixes |
-| Linting | [TextLint](https://github.com/demaconsulting/TextLint) | Spell-checking across all text files |
-| Linting | [YamlLint](https://github.com/demaconsulting/YamlLint) | YAML structure and formatting, with automatic fixes |
-| Version Capture | [VersionMark](https://github.com/demaconsulting/VersionMark) | Records tool versions for each CI/CD job |
-| Static Analysis | [SonarMark](https://github.com/demaconsulting/SonarMark) | SonarQube/SonarCloud quality gate reporting |
-| Static Analysis | [SarifMark](https://github.com/demaconsulting/SarifMark) | CodeQL/SARIF analysis reporting |
-| Requirements | [ReqStream](https://github.com/demaconsulting/ReqStream) | Requirements management and traceability enforcement |
-| File Reviews | [ReviewMark](https://github.com/demaconsulting/ReviewMark) | File-review evidence management and currency enforcement |
-| Build Notes | [BuildMark](https://github.com/demaconsulting/BuildMark) | Release change notes from Git history |
-| PDF Generation | [Pandoc](https://pandoc.org/) | Converts Markdown documents to HTML |
-| PDF Generation | [Weasyprint](https://weasyprint.org/) | Renders HTML to polished PDF documents |
-| PDF Generation | [CanvasNet](https://github.com/demaconsulting/CanvasNet) | Pandoc filter that renders Mermaid diagrams in documents |
-| File Assertions | [FileAssert](https://github.com/demaconsulting/FileAssert) | Validates pipeline outputs — file existence, size, text content, PDF metadata, XML, YAML, JSON, and HTML structure |
+### Learn More About the Idea
 
-## Release Artifacts
+The concept pages refine each part of the idea without depending on any particular tool:
 
-Every release automatically publishes the following PDF documents:
+- [Overview](docs/concepts/overview.md): claims and evidence, continuously; the principles behind the practice
+- [The Evidence Model](docs/concepts/evidence-model.md): the chain from requirement to signed review, and what a
+  release carries
+- [Software Items and Architecture](docs/concepts/software-items.md): describing the software once, so everything else
+  can follow its structure
+- [Reviews](docs/concepts/reviews.md): review-sets, currency by fingerprint, checklists, and signed records
+- [OTS Items and Tool Evidence](docs/concepts/ots-and-tool-evidence.md): proving that third-party software and the
+  tools themselves work
+- [Agent-Assisted Development](docs/concepts/agent-assisted-development.md): how AI coding agents fit, and why
+  compliance helps them
+- [Choosing Tools](docs/concepts/choosing-tools.md): the capabilities you need, and the tools that can provide them
 
-| Artifact | Contents |
-| :------- | :------- |
-| **Build Notes** | Changes, bug fixes, tool versions, and build environment for this release |
-| **User Guide** | Comprehensive usage documentation |
-| **Code Quality** | SonarQube/SonarCloud and CodeQL analysis results |
-| **Requirements** | Full requirements list with IDs, titles, and justifications |
-| **Requirements Justifications** | Rationale behind each requirement |
-| **Trace Matrix** | Requirements-to-tests coverage evidence |
-| **Review Plan** | All files requiring review and the review-set covering each file |
-| **Review Report** | Currency status of each review-set (Current, Stale, or Missing) |
+## Part 2: How DEMA Consulting Does It
 
-All artifacts are generated automatically by the CI/CD pipeline and attached to the GitHub Release.
+DEMA Consulting practices Continuous Compliance with small, open-source .NET tools, one standard GitHub Actions
+pipeline, a shared set of AI-agent instructions, and two template repositories. They are one way to do it; any tools
+that produce the same evidence will do.
 
-## AI Coding Agents
+### The Pipeline at a Glance
 
-Continuous Compliance is particularly well suited to AI-assisted development. When coding agents know
-what standards they will be held to, they can produce compliant code on the first attempt — instead of
-iterating through multiple CI failures.
+Every repository runs the same jobs on every push and pull request:
 
-Projects using the DEMA Consulting approach provide agents with machine-readable, authoritative standards
-through three complementary mechanisms:
+1. **Quality checks**: linting and the compliance tools' configuration checks.
+2. **Build and test** on Windows, Linux, and macOS, with SonarCloud analysis; **CodeQL** in parallel.
+3. **Integration test** (tools only): the packaged tool validates itself on each platform and .NET runtime.
+4. **Build documents**: every release document is generated and checked, then requirements are traced to all
+   collected test results.
+5. **Release**: the documents are attached to the GitHub release and the package is published.
 
-- **`AGENTS.md`** at the repository root — a quick-reference card covering the tech stack, requirements
-  format, test naming conventions, linting configs, code style rules, how to build and test, and
-  delegation guidelines that route tasks to the appropriate specialized agent
-- **`.github/standards/*.md`** — domain-specific standards files covering language conventions, testing
-  practices, requirements management, design documentation, and other detailed guidance that agents load
-  selectively based on their task scope
-- **`.github/agents/*.agent.md`** — role-specific instruction files for specialized agents
-  (developer, code-review, implementation, quality)
+### The Tools
 
-With this context, an agent adding a feature knows from the outset to: add a requirement entry to
-`requirements.yaml`, write a test named to match it, follow the coding style in `.editorconfig`, and
-confirm the pipeline gates it will need to pass. The result is code that is compliant with project
-standards from the start.
+| Evidence | DEMA tool |
+| :--- | :--- |
+| Requirements traced to passing tests | [ReqStream][reqstream] |
+| Reviews current for the exact file content | [ReviewMark][reviewmark] |
+| Tool versions of every CI job | [VersionMark][versionmark] |
+| Build notes from the Git history and issues | [BuildMark][buildmark] |
+| SonarQube or SonarCloud quality results | [SonarMark][sonarmark] |
+| CodeQL (SARIF) analysis results | [SarifMark][sarifmark] |
+| Checks on generated files and documents | [FileAssert][fileassert] |
+| Software structure as a model and diagrams | [SysML2Tools][sysml2tools] |
+| Markdown, spelling, and YAML linting | [LintMark][lintmark], [TextLint][textlint], [YamlLint][yamllint] |
+| Diagrams in documents | [CanvasNet][canvasnet] |
+| Agent roles, standards, and scripts | [Agents][agents] |
 
-ReviewMark review-sets provide a further advantage for AI-assisted reviews. When review-sets are
-designed to group related requirements, design documentation, source code, and tests by feature area,
-an AI agent can review the complete chain of evidence in one context — seeing what the code must do,
-how it is structured, what it actually does, and what is verified — rather than reviewing files in
-isolation. This enables more constructive, context-aware review recommendations.
+[DEMA Consulting Tooling](docs/tooling.md) has the full catalog, including ApiMark, DocDown, ReviewCenter, HelpCards,
+SpdxTool, and the repackaged Pandoc and WeasyPrint.
 
-See [AI Coding Agents](docs/agentic.md) for the full documentation on structuring agent guidance files.
+### Release Documents
 
-## Reference Implementations
+Every release of a DEMA tool or library carries nine PDF/A-3u documents: Build Notes, User Guide, Code Quality,
+Requirements, Trace Matrix, Review Plan, Review Report, Software Design, and Software Verification Design.
 
-DEMA Consulting maintains template projects that demonstrate the full Continuous Compliance pipeline in
-practice. These templates are the recommended starting point for new projects:
+### Agents and Templates
 
-| Template | Description |
-| :------- | :---------- |
-| [TemplateDotNetTool](https://github.com/demaconsulting/TemplateDotNetTool) | Full reference implementation for .NET command-line tools |
-| [TemplateDotNetLibrary](https://github.com/demaconsulting/TemplateDotNetLibrary) | Full reference implementation for .NET libraries |
+The [Agents](https://github.com/demaconsulting/Agents) repository delivers `AGENTS.md`, the agent roles, the standards,
+the skills, and the project scripts to every repository as a release zip; its `template` branch is the reference
+layout. [TemplateDotNetTool](https://github.com/demaconsulting/TemplateDotNetTool) and
+[TemplateDotNetLibrary](https://github.com/demaconsulting/TemplateDotNetLibrary) show the whole pipeline working and are
+the recommended starting point for new projects.
 
-## Learn More
+### Guides
 
-Detailed documentation for each part of the pipeline:
+Each guide covers one part of the DEMA toolchain:
 
-- [Linting](docs/linting.md) — LintMark, TextLint, and YamlLint configuration and the lint scripts
-- [Tool Version Capture](docs/tool-versions.md) — VersionMark setup and usage
-- [Static Analysis](docs/static-analysis.md) — SonarMark and SarifMark integration
-- [Requirements Enforcement](docs/requirements.md) — ReqStream YAML format and CI/CD integration
-- [Design Documentation](docs/design.md) — role of design docs in file reviews and how to structure them
-- [File Reviews](docs/file-reviews.md) — ReviewMark configuration, evidence storage, and document signing
-- [Self-Validation](docs/self-validation.md) — Tool self-validation as test evidence
-- [Build Notes Generation](docs/build-notes.md) — BuildMark configuration and output
-- [PDF Document Generation](docs/pdf-generation.md) — Pandoc and Weasyprint pipeline
-- [File Assertions](docs/file-assertions.md) — FileAssert configuration, acceptance criteria, OTS evidence, and PDF metadata validation
-- [AI Coding Agents](docs/agentic.md) — Structuring agent guidance files for Continuous Compliance
-- [Environment Setup](docs/environment-setup.md) — Setting up a local development environment
-- [Adopting Continuous Compliance](docs/migration.md) — Incremental migration guide for existing projects
-- [Troubleshooting](docs/troubleshooting.md) — Common issues and solutions
+- [DEMA Consulting Tooling](docs/tooling.md): the catalog, the pipeline, and where the shared files come from
+- [Linting](docs/linting.md): LintMark, TextLint, YamlLint, and the lint scripts
+- [Tool Version Capture](docs/tool-versions.md): VersionMark
+- [Static Analysis](docs/static-analysis.md): SonarMark and SarifMark
+- [Requirements Enforcement](docs/requirements.md): ReqStream
+- [Architecture Model](docs/architecture-model.md): SysML2Tools
+- [Design and Verification Documentation](docs/design.md): the design and verification documents
+- [File Reviews](docs/file-reviews.md): ReviewMark, review-sets, evidence storage, and signing
+- [Self-Validation and OTS Evidence](docs/self-validation.md): how every tool in the pipeline is shown to work
+- [Build Notes Generation](docs/build-notes.md): BuildMark
+- [PDF Document Generation](docs/pdf-generation.md): Pandoc, WeasyPrint, and CanvasNet
+- [File Assertions](docs/file-assertions.md): FileAssert
+- [AI Coding Agents](docs/agentic.md): agent roles, standards, skills, and formal reviews
+- [Environment Setup](docs/environment-setup.md): a local development environment
+- [Adopting Continuous Compliance](docs/migration.md): an incremental path for existing projects
+- [Troubleshooting](docs/troubleshooting.md): common problems and their fixes
+
+## Part 3: The Review Checklist
+
+This repository hosts the formal review checklist that DEMA reviews use, whether a person or an AI agent performs
+them: [`docs/review-template/review-template.md`](docs/review-template/review-template.md), with a Word copy for
+signing. DEMA's formal-review agents download it at runtime from
+
+<https://github.com/demaconsulting/ContinuousCompliance/raw/refs/heads/main/docs/review-template/review-template.md>
+
+so its path never changes. See [File Reviews](docs/file-reviews.md#review-checklist) for how it is used.
 
 ## License
 
 Copyright (c) DEMA Consulting. Licensed under the [MIT License](LICENSE).
+
+[agents]: https://github.com/demaconsulting/Agents
+[buildmark]: https://github.com/demaconsulting/BuildMark
+[canvasnet]: https://github.com/demaconsulting/CanvasNet
+[fileassert]: https://github.com/demaconsulting/FileAssert
+[lintmark]: https://github.com/demaconsulting/LintMark
+[reqstream]: https://github.com/demaconsulting/ReqStream
+[reviewmark]: https://github.com/demaconsulting/ReviewMark
+[sarifmark]: https://github.com/demaconsulting/SarifMark
+[sonarmark]: https://github.com/demaconsulting/SonarMark
+[sysml2tools]: https://github.com/demaconsulting/SysML2Tools
+[textlint]: https://github.com/demaconsulting/TextLint
+[versionmark]: https://github.com/demaconsulting/VersionMark
+[yamllint]: https://github.com/demaconsulting/YamlLint

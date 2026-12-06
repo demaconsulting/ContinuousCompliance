@@ -5,6 +5,8 @@ DEMA repositories describe their software structure once, as a SysML v2 text mod
 the Software Design document, and answers questions about it for people and AI agents. Every other artifact
 (requirements, design, verification, source, and tests) follows the structure the model defines.
 
+*The tool-independent idea: [Software Items and Architecture](concepts/software-items.md).*
+
 ## Why a Model
 
 A written design introduction explains the structure to a person, but nothing checks it, and an agent has to read

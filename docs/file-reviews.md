@@ -5,6 +5,8 @@ file content that ships. [ReviewMark](https://github.com/demaconsulting/ReviewMa
 fingerprints every file that needs review, groups the files into named review-sets, looks up signed review evidence,
 and reports on every CI run which review-sets are current, stale, or missing.
 
+*The tool-independent idea: [Reviews](concepts/reviews.md).*
+
 ## Role in Continuous Compliance
 
 ReviewMark fills the **file-review evidence** role. On every CI run it:

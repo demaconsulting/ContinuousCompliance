@@ -5,7 +5,10 @@ all documentation, source code, and configuration files, ensuring that quality p
 earliest possible point in the development process.
 
 Linting failures block all downstream pipeline stages, preventing lower-quality code or documentation from
-progressing further.
+progressing further. DEMA projects lint with three .NET tools, LintMark, TextLint, and YamlLint, run by the shared
+`lint.ps1` script that also checks the configuration of the compliance tools.
+
+*The tool-independent idea: [Overview](concepts/overview.md#continuously-not-at-the-end).*
 
 ## Tools
 

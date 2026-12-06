@@ -6,6 +6,8 @@ checks, and turn both results into one Code Quality document with every release.
 [SonarMark](https://github.com/demaconsulting/SonarMark) and [SarifMark](https://github.com/demaconsulting/SarifMark)
 do the reporting.
 
+*The tool-independent idea: [The Evidence Model](concepts/evidence-model.md#supporting-evidence).*
+
 ## SonarQube / SonarCloud
 
 SonarScanner analyzes the build and its test coverage and uploads the results to SonarCloud (or a SonarQube server).

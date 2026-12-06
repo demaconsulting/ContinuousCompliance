@@ -5,6 +5,8 @@ machine-readable instructions (`AGENTS.md`), role definitions for specialized ag
 load only when their task needs them, and skills for tools agents use often. All of it comes from one shared source,
 the [Agents](https://github.com/demaconsulting/Agents) repository, so every repository improves at the same time.
 
+*The tool-independent idea: [Agent-Assisted Development](concepts/agent-assisted-development.md).*
+
 ## The Challenge
 
 Agents left to themselves implement what the prompt asks without regard to the project's gates. They rarely ask:
