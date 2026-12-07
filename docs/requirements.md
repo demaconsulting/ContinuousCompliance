@@ -99,7 +99,7 @@ sections:
 ```
 
 | Field | Required | Description |
-| :--- | :--- | :--- |
+| :---- | :------- | :---------- |
 | `id` | Yes | Unique, semantic identifier (see below) |
 | `title` | Yes | The requirement statement, as a single testable "shall" |
 | `justification` | No | Why the requirement exists; collected into the justifications report |
