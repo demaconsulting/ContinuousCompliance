@@ -14,7 +14,7 @@ tools.
 ## Tools
 
 | Tool | Scope | Purpose |
-| :--- | :--- | :--- |
+| :--- | :---- | :------ |
 | [LintMark][lintmark] | `**/*.md` | Markdown style and formatting rules |
 | [TextLint][textlint] | `files` in `.textlint.yaml` | Spell-checking of text and source files |
 | [YamlLint][yamllint] | `**/*.yaml`, `**/*.yml` | YAML structure and formatting |

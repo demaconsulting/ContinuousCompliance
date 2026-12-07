@@ -85,7 +85,7 @@ reviews:
 ```
 
 | Field | Description |
-| :--- | :--- |
+| :---- | :---------- |
 | `needs-review` | Glob patterns for every file that must be covered by a review-set |
 | `evidence-source` | Where the evidence index lives: `none`, `url`, or `fileshare` |
 | `evidence-source.credentials` | Optional environment-variable names for an authenticated URL source |
